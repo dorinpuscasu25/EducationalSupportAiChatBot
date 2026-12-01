@@ -106,6 +106,7 @@ export type KnowledgeOverview = {
   total_chunks: number;
   embeddings_enabled: boolean;
   embedding_model?: string;
+  read_only?: boolean;
   sync?: KnowledgeSyncReport | null;
 };
 

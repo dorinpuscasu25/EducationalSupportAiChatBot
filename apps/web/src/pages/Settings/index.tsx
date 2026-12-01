@@ -15,6 +15,9 @@ import {
 } from "@apiQuery/mutation/users";
 import { HomeRoute } from "@config/routes";
 import { errorMessage } from "@utils/errors";
+import { Card } from "@components/display/Card";
+import { PushNotice } from "@components/display/PushNotice";
+import { usePushNotifications } from "@hooks/push.hook";
 
 export const SettingsPageContainer = () => {
   const navigate = useNavigate();
@@ -24,6 +27,7 @@ export const SettingsPageContainer = () => {
   const password = useChangePassword();
   const requestEmail = useRequestEmailChange();
   const confirmEmail = useConfirmEmailChange();
+  const push = usePushNotifications();
 
   const emailError = confirmEmail.error
     ? errorMessage(confirmEmail.error, "Cod invalid sau expirat.")
@@ -59,6 +63,15 @@ export const SettingsPageContainer = () => {
         confirmPending={confirmEmail.isPending}
         error={emailError}
       />
+      <Card theme="subtle" spacing="lg" title="Notificări">
+        <PushNotice
+          state={push.state}
+          busy={push.busy}
+          error={push.error}
+          onEnable={push.enable}
+          onDisable={push.disable}
+        />
+      </Card>
       <ChangePasswordCard
         onSubmit={(values) => password.mutateAsync(values)}
         pending={password.isPending}

@@ -4,6 +4,7 @@ import { errorMessage } from "@utils/errors";
 import {
   appendUserMessage,
   applyAssistantStreamEvent,
+  applyChatStatus,
   clearDraft,
   ensureChatMeta,
   isDraftKey,
@@ -64,6 +65,11 @@ export async function runChatTurn(
         chatKey = chatId;
         queryClient.invalidateQueries({ queryKey: listKey });
         onChatCreated?.(chatId);
+        continue;
+      }
+
+      if (streamEvent.event === "chat_status") {
+        applyChatStatus(queryClient, chatKey, streamEvent.data);
         continue;
       }
 

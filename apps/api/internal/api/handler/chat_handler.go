@@ -122,6 +122,16 @@ func (h *ChatHandler) StreamMessage(c *gin.Context) {
 	finishSSE(c, flusher, userMsg, err)
 }
 
+// RequestTeam asks the academy team to step into the conversation.
+func (h *ChatHandler) RequestTeam(c *gin.Context) {
+	chat, err := h.chatSvc.RequestTeam(c.Param("chatId"), chatUserID(c))
+	if err != nil {
+		c.JSON(statusFromErr(err), gin.H{"error": publicError(c, err)})
+		return
+	}
+	c.JSON(http.StatusOK, chat)
+}
+
 // ─── helpers ─────────────────────────────────────────────────────────────────
 
 // defaultFileQuestion is asked when a student sends files without text.

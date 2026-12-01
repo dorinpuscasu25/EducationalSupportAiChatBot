@@ -1,6 +1,8 @@
 // Display formatting shared across pages. Romanian locale throughout.
 
 const LOCALE = "ro-RO";
+// The academy works on Romanian time, whatever the viewer's device says.
+const TIME_ZONE = "Europe/Bucharest";
 
 export function formatNumber(n?: number | null): string {
   if (n === undefined || n === null) return "—";
@@ -13,6 +15,7 @@ export function formatDateTime(iso?: string | null): string {
     return new Date(iso).toLocaleString(LOCALE, {
       dateStyle: "short",
       timeStyle: "short",
+      timeZone: TIME_ZONE,
     });
   } catch {
     return iso;
@@ -21,7 +24,7 @@ export function formatDateTime(iso?: string | null): string {
 
 export function formatDate(iso?: string | null): string {
   if (!iso) return "—";
-  return new Date(iso).toLocaleDateString(LOCALE);
+  return new Date(iso).toLocaleDateString(LOCALE, { timeZone: TIME_ZONE });
 }
 
 export function formatBytes(bytes: number): string {

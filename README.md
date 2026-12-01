@@ -36,6 +36,12 @@ documente funcționează, iar răspunsul afișează fragmentele găsite.
 
 ## Documente
 
+Pentru arhiva de materiale din `data/`, pregătirea se face local conform
+[planului bazei de cunoștințe](knowledge/PLAN.md). `make knowledge-catalog`
+generează inventarul fără indexare. Nu copia arhiva brută în `documents/`:
+sincronizarea acestui folder poate porni automat. Fluxul de pregătire și
+configurația pentru server sunt descrise în [knowledge/README.md](knowledge/README.md).
+
 1. Copiază fișierele în `documents/` (subfolderele devin categorii).
 2. Admin → **Documente** → **Sincronizează folderul** (sau `make ingest`).
 3. Tot acolo poți **testa căutarea** ca să vezi ce găsește asistentul.
@@ -48,13 +54,35 @@ La pornire API-ul sincronizează automat folderul; opțional periodic cu
 
 | Componentă | Ce face |
 |---|---|
-| `apps/web` | Interfața (React): login, înregistrare, chat, setări cont, panou admin |
+| `apps/web` | Interfața (React, instalabilă ca PWA): login, înregistrare, chat, setări cont, inbox echipă, panou admin |
 | `apps/api` | API Go: autentificare, aprobare conturi, chat cu streaming, admin, indexare |
 | `postgres` (pgvector) | Utilizatori, conversații, documente, fragmente, vectori și căutare full-text |
 | `documents/` | Materialele academiei (montat read-only în API) |
 
 Căutarea combină căutare semantică (embeddings) cu căutare full-text în română,
 fără diacritice, direct în PostgreSQL — fără servicii separate de căutare.
+
+## Echipa academiei: inbox și notificări
+
+Când asistentul nu poate răspunde (sau cursantul apasă „Vorbește cu echipa”),
+conversația intră în **Inbox echipă** (`/support`), vizibil pentru administratori
+și pentru membrii echipei de suport (rol „Echipă”, setat din Admin → Users → utilizator).
+
+- Asistentul anunță echipa singur: la întrebări despre termene/orar, la probleme
+  de acces sau când nu găsește răspunsul (marcajul `[[ECHIPA]]` din prompt, invizibil cursantului).
+- Un coleg intră în conversație; cursantul vede „X s-a conectat”, iar asistentul AI
+  tace până când colegul iese („X s-a deconectat, acum discuți cu Asistentul AI”).
+- Echipa e anunțată prin **notificări push** (aplicația se instalează ca PWA pe
+  desktop, Android și iPhone — pe iPhone din Safari → „Adaugă pe ecranul principal”)
+  și prin email (`SUPPORT_EMAIL_NOTIFICATIONS=false` le oprește).
+- Push are nevoie de o pereche de chei VAPID în `.env`:
+
+  ```bash
+  docker compose run --rm api ./admin -vapid-keys
+  ```
+
+  Fără chei, inboxul funcționează, dar notificările merg doar pe email.
+  Notificările necesită HTTPS (localhost e excepție).
 
 ## Dezvoltare
 

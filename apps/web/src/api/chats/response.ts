@@ -3,10 +3,24 @@ export type MessageFeedbackRating =
   | "not_helpful"
   | "incorrect_source";
 
+/** Who answers the student: the assistant, or a person from the team. */
+export type ChatStatus = "ai" | "waiting" | "human";
+
+/**
+ * user: the student · assistant: the AI · agent: a team member ·
+ * system: a note such as "X joined the conversation".
+ */
+export type MessageRole = "user" | "assistant" | "agent" | "system";
+
 /** A chat as listed in the sidebar. */
 export interface ChatSummary {
   id: string;
   title: string;
+  /** Absent in older answers: treat as "ai". */
+  status?: ChatStatus;
+  /** The team member in the conversation, while status is "human". */
+  agent_name?: string;
+  escalated_at?: string;
   created_at: string;
   updated_at: string;
 }
@@ -18,8 +32,10 @@ export interface Chat extends ChatSummary {
 export interface ChatMessage {
   id: string;
   chat_id: string;
-  role: "user" | "assistant";
+  role: MessageRole;
   content: string; // markdown raw
+  /** The team member who wrote an agent message. */
+  author_name?: string;
   /** Only in the admin's view of a conversation; students never get them. */
   sources?: Source[];
   feedback?: MessageFeedbackRating;

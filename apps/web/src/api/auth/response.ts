@@ -1,4 +1,5 @@
-export type UserRole = "user" | "admin";
+/** support: a member of the academy team, who answers students in the inbox. */
+export type UserRole = "user" | "admin" | "support";
 export type UserStatus = "pending" | "active" | "suspended";
 
 export type UserQuota = {

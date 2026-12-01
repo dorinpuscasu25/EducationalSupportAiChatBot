@@ -48,6 +48,8 @@ type Props = {
   onActivate: () => void;
   onSuspend: () => void;
   onToggleAdmin: () => void;
+  /** Make the user a support team member (inbox access), or a student again. */
+  onToggleSupport?: () => void;
   /** Activate, suspend or role change in flight. */
   busy?: boolean;
   /** Each action's failure, shown next to its control. */
@@ -93,6 +95,7 @@ export const AdminUserDetailPage: FC<Props> = ({
   onActivate,
   onSuspend,
   onToggleAdmin,
+  onToggleSupport,
   busy,
   activateError,
   suspendError,
@@ -173,6 +176,18 @@ export const AdminUserDetailPage: FC<Props> = ({
                   </Button>
                   <Alert>{suspendError}</Alert>
                 </>
+              )}
+              {u.role !== "admin" && onToggleSupport && (
+                <Button
+                  variant="ghost"
+                  disabled={busy}
+                  align="left"
+                  onClick={onToggleSupport}
+                >
+                  {u.role === "support"
+                    ? "Scoate din echipa de suport"
+                    : "Adaugă în echipa de suport"}
+                </Button>
               )}
               <Button
                 variant="ghost"

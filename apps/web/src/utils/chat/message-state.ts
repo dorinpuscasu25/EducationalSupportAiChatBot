@@ -1,5 +1,5 @@
 export type AssistantCompletionState = {
-  role: "user" | "assistant";
+  role: string;
   content: string;
   complete?: boolean;
   error?: boolean;

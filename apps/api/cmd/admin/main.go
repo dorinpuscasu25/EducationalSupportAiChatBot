@@ -11,6 +11,7 @@ import (
 	"time"
 
 	"github.com/dorinpuscasu25/EducationalSupportAiChatBot/apps/api/internal/domain/model"
+	"github.com/dorinpuscasu25/EducationalSupportAiChatBot/apps/api/internal/service"
 	"github.com/joho/godotenv"
 	"gorm.io/driver/postgres"
 	"gorm.io/gorm"
@@ -20,7 +21,17 @@ import (
 func main() {
 	email := flag.String("email", "", "Existing verified account to promote")
 	apply := flag.Bool("apply", false, "Apply promotion; default is preview")
+	vapid := flag.Bool("vapid-keys", false, "Print a new VAPID key pair for web push and exit")
 	flag.Parse()
+	if *vapid {
+		public, private, err := service.GenerateVAPIDKeys()
+		if err != nil {
+			fmt.Fprintln(os.Stderr, err)
+			os.Exit(1)
+		}
+		fmt.Printf("VAPID_PUBLIC_KEY=%s\nVAPID_PRIVATE_KEY=%s\n", public, private)
+		return
+	}
 	_ = godotenv.Load()
 	if err := run(strings.ToLower(strings.TrimSpace(*email)), *apply); err != nil {
 		fmt.Fprintln(os.Stderr, err)

@@ -8,3 +8,8 @@ apps/web/.env
 # Course materials stay out of git; only the folder's README is tracked.
 documents/*
 !documents/README.md
+# Raw course archives and derived work can contain private student information.
+/data/
+/knowledge/work/
+__pycache__/
+*.pyc

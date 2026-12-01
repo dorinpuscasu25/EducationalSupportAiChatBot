@@ -10,7 +10,7 @@ import { initialsOf } from "@utils/format";
 import { RootLayout, UserFooter } from "@components/layout/RootLayout";
 import { RootLayoutSkeleton } from "@components/layout/RootLayout/skeleton";
 import { RootSidebar } from "@components/layout/RootSidebar";
-import { SessionsRoutes } from "@config/routes";
+import { SessionsRoutes, isStaffRole } from "@config/routes";
 
 const Container: FC<{ children: ReactNode }> = ({ children }) => {
   const navigate = useNavigate();
@@ -55,6 +55,7 @@ const Container: FC<{ children: ReactNode }> = ({ children }) => {
       initials={initialsOf(user)}
       avatarUrl={uploadUrl(user.avatar)}
       isAdmin={user.role === "admin"}
+      isStaff={isStaffRole(user.role)}
       onLogout={logout}
     />
   );

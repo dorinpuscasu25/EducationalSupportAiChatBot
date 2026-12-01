@@ -86,7 +86,7 @@ func (s *Searcher) Search(ctx context.Context, query string) ([]Result, error) {
 		SELECT `+resultColumns+`, ts_rank_cd(c.tsv, q.tsq) AS score
 		FROM knowledge_chunks c
 		JOIN knowledge_documents d ON d.id = c.document_id, q
-		WHERE q.tsq::text <> '' AND c.tsv @@ q.tsq
+		WHERE d.status = 'ready' AND q.tsq::text <> '' AND c.tsv @@ q.tsq
 		ORDER BY score DESC
 		LIMIT ?`, query, s.candidateCount).Scan(&textRows).Error; err != nil {
 		return nil, err
@@ -101,7 +101,7 @@ func (s *Searcher) Search(ctx context.Context, query string) ([]Result, error) {
 				SELECT `+resultColumns+`, 1 - (c.embedding <=> ?::vector) AS score
 				FROM knowledge_chunks c
 				JOIN knowledge_documents d ON d.id = c.document_id
-				WHERE c.embedding IS NOT NULL
+				WHERE d.status = 'ready' AND c.embedding IS NOT NULL
 				ORDER BY c.embedding <=> ?::vector
 				LIMIT ?`, vectorLiteral(vectors[0]), vectorLiteral(vectors[0]), s.candidateCount).Scan(&vectorRows).Error; err != nil {
 				return nil, err

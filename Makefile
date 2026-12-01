@@ -1,6 +1,7 @@
-.PHONY: help up down logs ingest ingest-force db-up api-dev web-dev setup check api-check web-check
+.PHONY: help up down logs ingest ingest-force db-up api-dev web-dev setup check api-check web-check knowledge-catalog knowledge-catalog-check
 
 GO = docker run --rm -v "$(CURDIR)/apps/api":/app -v educational-support-gomod:/go/pkg/mod -w /app golang:1.25-alpine
+PYTHON ?= python3
 
 help:
 	@echo 'up            Build and start everything (http://localhost:8080)'
@@ -13,6 +14,14 @@ help:
 	@echo 'web-dev       Run the web dev server on http://localhost:5173'
 	@echo 'setup         Create .env files and install web dependencies'
 	@echo 'check         API tests + web lint, tests and build'
+	@echo 'knowledge-catalog        Inventory data/ locally without indexing or API calls'
+	@echo 'knowledge-catalog-check  Test local catalog preparation'
+
+knowledge-catalog:
+	$(PYTHON) scripts/knowledge_catalog.py --source data --output knowledge/work/catalog
+
+knowledge-catalog-check:
+	$(PYTHON) -m unittest discover -s scripts/tests -v
 
 up:
 	docker compose up -d --build

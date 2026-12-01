@@ -1,8 +1,10 @@
+import { useEffect } from "react";
 import { useQuery, useQueryClient, type QueryKey } from "@tanstack/react-query";
+import { ChatsApi } from "@api/chats";
 import type { Chat } from "@api/chats/response";
 import type { Message } from "@app_types/chat";
 import { keys } from "../keys";
-import { IDLE_TURN, type ChatTurn } from "../chat-cache";
+import { IDLE_TURN, seedChatMessages, type ChatTurn } from "../chat-cache";
 
 // Subscriptions to the local chat cache (see apiQuery/chat-cache.ts). The
 // cache is written by streaming and by route loaders, never fetched, so each
@@ -54,3 +56,29 @@ export const useChatMeta = (chatId?: string) =>
 /** Whether a reply is in flight in this conversation (not in any other). */
 export const useChatTurn = (chatKey: string) =>
   useCacheEntry<ChatTurn>(keys.chat.turn(chatKey), IDLE_TURN);
+
+// How often an open conversation checks for messages from the team: often
+// while the team is involved, rarely otherwise (a colleague can still join).
+const TEAM_POLL_MS = 4_000;
+const IDLE_POLL_MS = 30_000;
+
+/**
+ * Keep an open conversation in step with the server, so messages from the
+ * academy team appear without a reload. Paused while a reply streams and
+ * while the tab is hidden.
+ */
+export const useChatSync = (chatId: string | undefined, paused: boolean) => {
+  const queryClient = useQueryClient();
+  const meta = useChatMeta(chatId);
+  const teamInvolved = meta?.status === "waiting" || meta?.status === "human";
+  const { data } = useQuery({
+    queryKey: keys.chats.session(chatId ?? ""),
+    queryFn: () => ChatsApi.getSessionMessages(chatId ?? ""),
+    enabled: !!chatId && !paused,
+    refetchInterval: teamInvolved ? TEAM_POLL_MS : IDLE_POLL_MS,
+    refetchIntervalInBackground: false,
+  });
+  useEffect(() => {
+    if (chatId && data && !paused) seedChatMessages(queryClient, chatId, data);
+  }, [chatId, data, paused, queryClient]);
+};

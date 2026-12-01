@@ -91,6 +91,20 @@ func RequireAdmin() gin.HandlerFunc {
 	}
 }
 
+// RequireStaff must run after AuthMiddlewareJWT. It admits the academy team:
+// administrators and support members.
+func RequireStaff() gin.HandlerFunc {
+	return func(c *gin.Context) {
+		user, ok := currentUser(c)
+		if !ok || !user.IsStaff() {
+			c.JSON(http.StatusForbidden, gin.H{"error": "staff access required"})
+			c.Abort()
+			return
+		}
+		c.Next()
+	}
+}
+
 // currentUser extracts the authenticated user set by AuthMiddlewareJWT.
 func currentUser(c *gin.Context) (*model.User, bool) {
 	v, ok := c.Get("user")

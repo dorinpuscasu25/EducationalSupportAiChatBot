@@ -17,6 +17,8 @@ type Handlers struct {
 	Chat      *handler.ChatHandler
 	Admin     *handler.AdminHandler
 	Knowledge *handler.KnowledgeHandler
+	Support   *handler.SupportHandler
+	Push      *handler.PushHandler
 	Readiness gin.HandlerFunc
 }
 
@@ -60,15 +62,33 @@ func SetupRouter(authService *service.AuthService, userService *service.UsersSer
 	protected := r.Group("/api")
 	protected.Use(middleware.AuthMiddlewareJWT(authService, userService), middleware.RequireActive(), middleware.LimitUploads())
 	{
+		// Sending is rate limited; reading is not, since an open conversation
+		// with the team polls for new messages.
+		limited := middleware.RateLimitUser(envInt("CHAT_RATE_LIMIT_PER_MINUTE", 20), time.Minute)
 		chats := protected.Group("/chats")
-		chats.Use(middleware.RateLimitUser(envInt("CHAT_RATE_LIMIT_PER_MINUTE", 20), time.Minute))
 		chats.GET("", h.Chat.ListChats)
-		chats.POST("/start/stream", h.Chat.StartChatStream)
+		chats.POST("/start/stream", limited, h.Chat.StartChatStream)
 		chats.GET("/:chatId", h.Chat.GetChat)
-		chats.DELETE("/:chatId", h.Chat.DeleteChat)
-		chats.POST("/:chatId/messages/stream", h.Chat.StreamMessage)
-		chats.POST("/:chatId/messages/:messageId/feedback", h.Chat.SubmitFeedback)
+		chats.DELETE("/:chatId", limited, h.Chat.DeleteChat)
+		chats.POST("/:chatId/messages/stream", limited, h.Chat.StreamMessage)
+		chats.POST("/:chatId/messages/:messageId/feedback", limited, h.Chat.SubmitFeedback)
+		chats.POST("/:chatId/team", limited, h.Chat.RequestTeam)
 		chats.GET("/:chatId/attachments/:attachmentId", h.Chat.DownloadAttachment)
+
+		push := protected.Group("/push")
+		push.GET("/config", h.Push.Config)
+		push.POST("/subscriptions", h.Push.Subscribe)
+		push.DELETE("/subscriptions", h.Push.Unsubscribe)
+
+		support := protected.Group("/support")
+		support.Use(middleware.RequireStaff())
+		support.GET("/chats", h.Support.Inbox)
+		support.GET("/summary", h.Support.Summary)
+		support.GET("/chats/:chatId", h.Support.Conversation)
+		support.POST("/chats/:chatId/join", h.Support.Join)
+		support.POST("/chats/:chatId/leave", h.Support.Leave)
+		support.POST("/chats/:chatId/messages", h.Support.Send)
+		support.GET("/chats/:chatId/attachments/:attachmentId", h.Support.DownloadAttachment)
 
 		admin := protected.Group("/admin")
 		admin.Use(middleware.RequireAdmin())

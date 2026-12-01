@@ -347,7 +347,7 @@ func (s *AdminService) CreateUser(in AdminCreateUserInput) (*model.User, error) 
 
 // SetRole promotes or demotes a user (user|admin).
 func (s *AdminService) SetRole(id, role string) (*model.User, error) {
-	if role != model.RoleUser && role != model.RoleAdmin {
+	if role != model.RoleUser && role != model.RoleAdmin && role != model.RoleSupport {
 		return nil, fmt.Errorf("invalid role: %s", role)
 	}
 	if err := s.updateAccess(id, "role", role); err != nil {

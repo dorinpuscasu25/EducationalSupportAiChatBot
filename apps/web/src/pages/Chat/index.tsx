@@ -1,10 +1,16 @@
 import type { FC } from "react";
 import { ChatPage } from "@components/page/ChatPage";
+import { RequestTeamButton, TeamStatus } from "@components/display/Chat";
+import { PushNotice } from "@components/display/PushNotice";
 import {
   useChatMessages,
   useChatMeta,
+  useChatSync,
   useChatTurn,
 } from "@apiQuery/query/chats";
+import { useRequestTeam } from "@apiQuery/mutation/chats";
+import { usePushNotifications } from "@hooks/push.hook";
+import { errorMessage } from "@utils/errors";
 import { MessageContainer } from "./MessageContainer";
 
 /** The chat form fields, as the streaming endpoints expect them. */
@@ -28,13 +34,47 @@ export const ChatContainer: FC<Props> = ({ chatId, chatKey, onSend }) => {
   const messages = useChatMessages(chatKey);
   const meta = useChatMeta(chatId);
   const { streaming } = useChatTurn(chatKey);
-  // Sent, and nothing of the answer has arrived yet.
-  const waiting = streaming && messages.at(-1)?.role === "user";
+  // Sent, and nothing of the answer has arrived yet. With a team member in
+  // the conversation nothing is generated, so there is nothing to wait for.
+  const waiting =
+    streaming && messages.at(-1)?.role === "user" && meta?.status !== "human";
+  useChatSync(chatId, streaming);
+  const requestTeam = useRequestTeam(chatId);
+  const push = usePushNotifications();
+  const status = meta?.status ?? "ai";
 
   return (
     <ChatPage
       chatId={chatId}
       meta={meta}
+      headerAction={
+        chatId && status === "ai" ? (
+          <RequestTeamButton
+            pending={requestTeam.isPending}
+            onRequest={() => requestTeam.mutate()}
+          />
+        ) : undefined
+      }
+      banner={
+        chatId ? (
+          <TeamStatus
+            status={status}
+            agentName={meta?.agent_name}
+            error={
+              requestTeam.error &&
+              errorMessage(requestTeam.error, "Nu am putut anunța echipa.")
+            }
+          >
+            <PushNotice
+              compact
+              state={push.state}
+              busy={push.busy}
+              error={push.error}
+              onEnable={push.enable}
+            />
+          </TeamStatus>
+        ) : undefined
+      }
       messages={messages}
       renderMessage={(messageId, handlers) => (
         <MessageContainer

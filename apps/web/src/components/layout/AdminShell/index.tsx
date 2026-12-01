@@ -7,8 +7,9 @@ import {
   LuLibrary,
   LuSettings,
   LuGraduationCap,
+  LuHeadset,
 } from "react-icons/lu";
-import { AdminRoutes, HomeRoute } from "@config/routes";
+import { AdminRoutes, HomeRoute, SupportRoutes } from "@config/routes";
 
 const NAV = [
   {
@@ -57,6 +58,14 @@ export const AdminShell: FC<{ children: ReactNode }> = ({ children }) => (
             {label}
           </Link>
         ))}
+        <Link
+          to={SupportRoutes.Inbox}
+          search={{ chatId: undefined }}
+          className="text-muted hover:bg-pop/40 flex items-center gap-3 rounded-lg px-3 py-2 text-sm transition-colors"
+        >
+          <LuHeadset className="size-4" />
+          Inbox echipă
+        </Link>
       </nav>
 
       <div className="border-border border-t p-3">

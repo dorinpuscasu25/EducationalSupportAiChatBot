@@ -75,6 +75,12 @@ func main() {
 	searcher := knowledge.NewSearcher(db, embedder)
 	indexer := knowledge.NewIndexer(db, embedder, documentsDir())
 	chatService := service.NewChatService(chatRepo, searcher, llmSvc, billingService)
+	pushService := service.NewPushService(db)
+	if !pushService.Enabled() {
+		logger.Warn("VAPID_PUBLIC_KEY/VAPID_PRIVATE_KEY not set: web push notifications are disabled")
+	}
+	supportService := service.NewSupportService(db, chatRepo, pushService, emailService)
+	chatService.ConfigureSupport(supportService)
 
 	startKnowledgeSync(indexer)
 
@@ -84,6 +90,8 @@ func main() {
 		Chat:      handler.NewChatHandler(chatService),
 		Admin:     handler.NewAdminHandler(adminService, authService, settingsService),
 		Knowledge: handler.NewKnowledgeHandler(db, indexer, searcher, embedder),
+		Support:   handler.NewSupportHandler(supportService),
+		Push:      handler.NewPushHandler(pushService),
 		Readiness: handler.Readiness(db),
 	})
 
@@ -113,6 +121,10 @@ func documentsDir() string {
 // startKnowledgeSync indexes the documents folder at startup and, when
 // KNOWLEDGE_SYNC_INTERVAL is set (e.g. "30m"), periodically afterwards.
 func startKnowledgeSync(indexer *knowledge.Indexer) {
+	if indexer.ReadOnly() {
+		logger.Info("Knowledge indexing disabled: using the published knowledge base for search only")
+		return
+	}
 	if os.Getenv("KNOWLEDGE_SYNC_ON_START") != "false" {
 		if err := indexer.StartAsync(false); err != nil {
 			logger.Warn("Knowledge sync not started", zap.Error(err))

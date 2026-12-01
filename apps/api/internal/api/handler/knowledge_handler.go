@@ -28,6 +28,7 @@ type knowledgeOverview struct {
 	TotalChunks       int64                     `json:"total_chunks"`
 	EmbeddingsEnabled bool                      `json:"embeddings_enabled"`
 	EmbeddingModel    string                    `json:"embedding_model,omitempty"`
+	ReadOnly          bool                      `json:"read_only"`
 	Sync              *knowledge.Report         `json:"sync,omitempty"`
 }
 
@@ -44,6 +45,7 @@ func (h *KnowledgeHandler) List(c *gin.Context) {
 		Documents:         docs,
 		TotalChunks:       chunks,
 		EmbeddingsEnabled: h.embedder.Enabled(),
+		ReadOnly:          h.indexer.ReadOnly(),
 		Sync:              h.indexer.LastReport(),
 	}
 	if h.embedder.Enabled() {
@@ -56,6 +58,13 @@ func (h *KnowledgeHandler) List(c *gin.Context) {
 // ?force=true re-indexes unchanged files too.
 func (h *KnowledgeHandler) Sync(c *gin.Context) {
 	if err := h.indexer.StartAsync(c.Query("force") == "true"); err != nil {
+		if errors.Is(err, knowledge.ErrReadOnly) {
+			c.JSON(http.StatusConflict, gin.H{
+				"error": "Indexarea este dezactivată pe acest server. Baza de cunoștințe se pregătește local și se publică separat.",
+				"code":  "knowledge_read_only",
+			})
+			return
+		}
 		if errors.Is(err, knowledge.ErrSyncRunning) {
 			c.JSON(http.StatusConflict, gin.H{"error": "sync_already_running"})
 			return

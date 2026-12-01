@@ -27,6 +27,19 @@ export const keys = {
     meta: (chatId?: string) => ["chat-meta", chatId] as const,
   },
 
+  push: {
+    config: () => ["push", "config"] as const,
+  },
+
+  support: {
+    all: () => ["support"] as const,
+    inbox: (filter: string, q: string) =>
+      ["support", "inbox", filter, q] as const,
+    summary: () => ["support", "summary"] as const,
+    conversation: (chatId: string) =>
+      ["support", "conversation", chatId] as const,
+  },
+
   admin: {
     metrics: () => ["admin", "metrics"] as const,
     settings: () => ["admin", "settings"] as const,

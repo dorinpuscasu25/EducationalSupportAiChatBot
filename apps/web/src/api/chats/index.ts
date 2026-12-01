@@ -11,6 +11,7 @@ export type {
   ChatStreamEvent,
   DoneDataEvent,
   AssistantSavedData,
+  ChatStatusData,
 } from "./stream-events";
 
 export type MessageFeedbackPayload = {
@@ -56,6 +57,10 @@ export const ChatsApi = {
     });
     if (!response.ok) throw new Error("request_failed");
     return response.blob();
+  },
+  /** Ask the academy team to step into the conversation. */
+  requestTeam(chatId: string) {
+    return HTTP.post<Chat>(`/chats/${chatId}/team`);
   },
   attachmentPath(chatId: string, attachmentId: string) {
     return `/chats/${chatId}/attachments/${attachmentId}`;

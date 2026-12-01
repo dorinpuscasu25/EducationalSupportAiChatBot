@@ -50,6 +50,7 @@ func SetupDB(embeddingDim int) (*gorm.DB, error) {
 		&model.Chat{},
 		&model.ChatMessage{},
 		&model.ChatAttachment{},
+		&model.PushSubscription{},
 		&model.AuditEvent{},
 		&model.KnowledgeDocument{},
 		&model.KnowledgeChunk{},

@@ -1,4 +1,4 @@
-import type { ChatMessage } from "./response";
+import type { ChatMessage, ChatStatus } from "./response";
 
 export type DoneDataEvent = {
   user_message_id: string;
@@ -7,6 +7,15 @@ export type DoneDataEvent = {
 
 export type AssistantSavedData = {
   message_id: string;
+  /** The answer as stored (without the team marker), when the server sends it. */
+  content?: string;
+};
+
+/** The assistant asked the academy team to step in. */
+export type ChatStatusData = {
+  status: ChatStatus;
+  /** The note shown to the student ("the team was notified"). */
+  message?: ChatMessage;
 };
 
 export type ChatStreamEvent =
@@ -14,6 +23,7 @@ export type ChatStreamEvent =
   | { event: "done"; data: DoneDataEvent }
   | { event: "message"; data: string }
   | { event: "assistant_saved"; data: AssistantSavedData }
+  | { event: "chat_status"; data: ChatStatusData }
   | { event: "error"; data: string };
 
 export function toStreamEvent(
@@ -27,6 +37,8 @@ export function toStreamEvent(
       return { event, data: data as DoneDataEvent };
     case "assistant_saved":
       return { event, data: data as AssistantSavedData };
+    case "chat_status":
+      return { event, data: data as ChatStatusData };
     case "error":
       return { event, data: String(data) };
     case null:

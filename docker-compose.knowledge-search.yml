@@ -1,0 +1,9 @@
+# Optional override for servers receiving a knowledge base prepared locally.
+# docker compose -f docker-compose.yml -f docker-compose.knowledge-search.yml up -d
+# Do not disable EMBEDDINGS_ENABLED: questions still need semantic embeddings.
+services:
+  api:
+    environment:
+      KNOWLEDGE_READ_ONLY: "true"
+      KNOWLEDGE_SYNC_ON_START: "false"
+      KNOWLEDGE_SYNC_INTERVAL: ""

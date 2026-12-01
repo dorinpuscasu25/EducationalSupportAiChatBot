@@ -15,6 +15,8 @@ export const UserStatusBadge: FC<{ status: UserStatus }> = ({ status }) => (
 export const UserRoleBadge: FC<{ role: UserRole }> = ({ role }) =>
   role === "admin" ? (
     <Badge variant="pill">Admin</Badge>
+  ) : role === "support" ? (
+    <Badge variant="pill">Echipă</Badge>
   ) : (
     <span className="text-muted text-xs">Cursant</span>
   );

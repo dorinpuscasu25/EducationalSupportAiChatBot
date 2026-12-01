@@ -25,5 +25,14 @@ export const AdminRoutes = {
   Settings: "/admin/settings",
 } as const;
 
+/** The academy team's inbox: conversations that need a person. */
+export const SupportRoutes = {
+  Inbox: "/support",
+} as const;
+
+/** Who may open the team inbox. */
+export const isStaffRole = (role?: string) =>
+  role === "admin" || role === "support";
+
 /** Where signed-in users land by default. */
 export const HomeRoute = SessionsRoutes.Sessions;

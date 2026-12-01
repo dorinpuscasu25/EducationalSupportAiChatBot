@@ -1,5 +1,5 @@
 import type { QueryClient, QueryKey } from "@tanstack/react-query";
-import type { ChatStreamEvent } from "@api/chats";
+import type { ChatStatusData, ChatStreamEvent } from "@api/chats";
 import type { Chat, ChatMessage } from "@api/chats/response";
 import type { Message } from "@app_types/chat";
 import { errorText } from "@utils/errors";
@@ -240,9 +240,10 @@ function assistantPatch(
     case "message":
       return (old) => ({ content: old.content + streamEvent.data });
     case "assistant_saved":
-      return () => ({
+      return (old) => ({
         server_id: streamEvent.data.message_id,
         complete: true,
+        content: streamEvent.data.content ?? old.content,
       });
     case "error":
       return (old) => ({
@@ -253,6 +254,28 @@ function assistantPatch(
       });
     default:
       return null;
+  }
+}
+
+/**
+ * The assistant asked the team to step in: the chat's status changes and the
+ * note telling the student so appears after the answer.
+ */
+export function applyChatStatus(
+  queryClient: QueryClient,
+  chatKey: string,
+  data: ChatStatusData,
+) {
+  queryClient.setQueryData<Chat>(keys.chat.meta(chatKey), (current) =>
+    current ? { ...current, status: data.status } : current,
+  );
+  const note = data.message;
+  if (note) {
+    setMessages(queryClient, chatKey, (messages) =>
+      messages.some((m) => m.id === note.id || m.server_id === note.id)
+        ? messages
+        : [...messages, { ...note, server_id: note.id, complete: true }],
+    );
   }
 }
 

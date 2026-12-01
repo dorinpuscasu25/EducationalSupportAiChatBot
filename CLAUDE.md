@@ -14,6 +14,12 @@ them, then they ask questions answered from the academy's own materials (RAG).
   full-text (`kb_unaccent`), merged with reciprocal rank fusion.
 - Students only receive answer text; retrieved sources are stored with each
   answer and shown to administrators only.
+- Team handoff: `support` role + admins use the inbox (`/support`, API
+  `/api/support/*`). A chat is `ai` → `waiting` (escalated by the student or by
+  the `[[ECHIPA]]` marker the prompt asks the model to emit) → `human` (a team
+  member joined; the AI stays silent). Messages: `user|assistant|agent|system`.
+  Notifications: web push (VAPID, `public/sw.js`) + email. Clients poll for
+  updates (no websockets).
 
 Checks: `make check` (Go runs in Docker; Go is not required locally).
 UI copy is Romanian; code comments and docs are English.

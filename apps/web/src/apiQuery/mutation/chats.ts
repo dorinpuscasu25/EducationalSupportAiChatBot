@@ -1,6 +1,6 @@
 import { ChatsApi, type MessageFeedbackPayload } from "@api/chats";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { updateMessage } from "../chat-cache";
+import { seedChatMessages, updateMessage } from "../chat-cache";
 
 export const useSubmitMessageFeedback = (chatId?: string) => {
   const queryClient = useQueryClient();
@@ -26,6 +26,20 @@ export const useSubmitMessageFeedback = (chatId?: string) => {
       if (chatId) {
         updateMessage(queryClient, chatId, messageId, { feedback: rating });
       }
+    },
+  });
+};
+
+/** The student asks the academy team to step into the conversation. */
+export const useRequestTeam = (chatId?: string) => {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: () => {
+      if (!chatId) throw Error("chatId required to ask the team");
+      return ChatsApi.requestTeam(chatId);
+    },
+    onSuccess: (chat) => {
+      if (chatId) seedChatMessages(queryClient, chatId, chat);
     },
   });
 };

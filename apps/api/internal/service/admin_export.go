@@ -35,7 +35,7 @@ func (s *AdminService) ExportConversations(actorID, userID string, w io.Writer) 
 	}
 
 	fmt.Fprintf(w, "# Export conversații — Asistent Academie\n\n")
-	fmt.Fprintf(w, "- Generat: %s\n", time.Now().UTC().Format("2006-01-02 15:04 UTC"))
+	fmt.Fprintf(w, "- Generat: %s\n", time.Now().Local().Format("2006-01-02 15:04 MST"))
 	fmt.Fprintf(w, "- Număr conversații: %d\n", total)
 	fmt.Fprintf(w, "- Structură: fiecare conversație începe cu `## CONVERSAȚIA N` și se încheie cu `=== SFÂRȘIT CONVERSAȚIA N ===`.\n")
 	fmt.Fprintf(w, "  Fiecare mesaj începe cu `### [UTILIZATOR]` (întrebarea omului) sau `### [ASISTENT AI]` (răspunsul generat).\n\n")
@@ -92,15 +92,20 @@ func writeConversation(w io.Writer, n int, chat *model.Chat) {
 		name := strings.TrimSpace(chat.User.FirstName + " " + chat.User.LastName)
 		fmt.Fprintf(w, "- Utilizator: %s <%s>\n", name, chat.User.Email)
 	}
-	fmt.Fprintf(w, "- Început: %s\n", chat.CreatedAt.UTC().Format("2006-01-02 15:04 UTC"))
+	fmt.Fprintf(w, "- Început: %s\n", chat.CreatedAt.Local().Format("2006-01-02 15:04 MST"))
 	fmt.Fprintf(w, "- Mesaje: %d\n\n", len(chat.Messages))
 
 	for i, msg := range chat.Messages {
 		label := "[ASISTENT AI]"
-		if msg.Role == "user" {
+		switch msg.Role {
+		case model.MessageRoleUser:
 			label = "[UTILIZATOR]"
+		case model.MessageRoleAgent:
+			label = "[ECHIPA: " + msg.AuthorName + "]"
+		case model.MessageRoleSystem:
+			label = "[SISTEM]"
 		}
-		fmt.Fprintf(w, "### %s — mesajul %d (%s)\n\n", label, i+1, msg.CreatedAt.UTC().Format("2006-01-02 15:04"))
+		fmt.Fprintf(w, "### %s — mesajul %d (%s)\n\n", label, i+1, msg.CreatedAt.Local().Format("2006-01-02 15:04"))
 
 		for _, att := range msg.Attachments {
 			fmt.Fprintf(w, "_Atașament: %s (%s)_\n\n", att.FileName, att.FileType)

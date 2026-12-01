@@ -7,7 +7,7 @@ import (
 
 func TestProtectedRoutesRequireAuthentication(t *testing.T) {
 	r := SetupRouter(nil, nil, Handlers{})
-	for _, path := range []string{"/api/chats", "/api/admin/users", "/api/admin/knowledge", "/api/users/me"} {
+	for _, path := range []string{"/api/chats", "/api/admin/users", "/api/admin/knowledge", "/api/users/me", "/api/support/chats", "/api/push/config"} {
 		w := httptest.NewRecorder()
 		r.ServeHTTP(w, httptest.NewRequest("GET", path, nil))
 		if w.Code != 401 {

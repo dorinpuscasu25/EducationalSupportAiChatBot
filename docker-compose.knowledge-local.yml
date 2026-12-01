@@ -1,0 +1,73 @@
+# Isolated local testing; never shares application volumes with the main stack.
+name: edplatform-knowledge-local
+services:
+  postgres:
+    image: pgvector/pgvector:pg16
+    environment:
+      POSTGRES_USER: academy_local
+      POSTGRES_PASSWORD: ${KNOWLEDGE_LOCAL_DB_PASSWORD:?Run the local setup first}
+      POSTGRES_DB: knowledge_local
+    volumes:
+      - knowledge_postgres:/var/lib/postgresql/data
+    ports:
+      - "127.0.0.1:15434:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U academy_local -d knowledge_local"]
+      interval: 3s
+      timeout: 3s
+      retries: 30
+  api:
+    image: edplatform-knowledge-api:local
+    build: ./apps/api
+    env_file: .env
+    environment:
+      ENV: development
+      SERVER_PORT: "8080"
+      DB_HOST: postgres
+      DB_PORT: "5432"
+      DB_USER: academy_local
+      DB_PASSWORD: ${KNOWLEDGE_LOCAL_DB_PASSWORD}
+      DB_NAME: knowledge_local
+      DB_SSLMODE: disable
+      DB_TIMEZONE: Europe/Bucharest
+      TZ: Europe/Bucharest
+      JWT_SECRET: ${KNOWLEDGE_LOCAL_JWT_SECRET:?Run the local setup first}
+      ADMIN_EMAIL: ${KNOWLEDGE_LOCAL_ADMIN_EMAIL:-admin@beautybusiness.local}
+      ADMIN_PASSWORD: ${KNOWLEDGE_LOCAL_ADMIN_PASSWORD:?Run the local setup first}
+      DOCUMENTS_DIR: /documents
+      KNOWLEDGE_READ_ONLY: "true"
+      KNOWLEDGE_SYNC_ON_START: "false"
+      KNOWLEDGE_SYNC_INTERVAL: ""
+      EMBEDDING_MODEL: text-embedding-3-small
+      EMBEDDING_DIM: "1536"
+      RAG_TOP_K: "8"
+      RAG_MAX_CHUNKS_PER_DOC: "3"
+    ports:
+      - "127.0.0.1:18081:8080"
+    volumes:
+      - ./knowledge/work/releases:/knowledge:rw
+      - knowledge_uploads:/app/uploads
+    depends_on:
+      postgres:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:8080/api/readiness"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+  web:
+    image: edplatform-knowledge-web:local
+    build:
+      context: ./apps/web
+      args:
+        VITE_API_URL: /api
+        VITE_APP_NAME: Beauty Business
+        VITE_ACADEMY_NAME: Beauty Business
+    ports:
+      - "127.0.0.1:18080:80"
+    depends_on:
+      api:
+        condition: service_healthy
+volumes:
+  knowledge_postgres:
+  knowledge_uploads:

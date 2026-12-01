@@ -1,8 +1,8 @@
 import type { FC } from "react";
-import { LuShield, LuSettings, LuLogOut } from "react-icons/lu";
+import { LuShield, LuSettings, LuLogOut, LuHeadset } from "react-icons/lu";
 import { Link } from "@components/core/Link";
 import { Avatar } from "@components/display/Avatar";
-import { AccountRoutes, AdminRoutes } from "@config/routes";
+import { AccountRoutes, AdminRoutes, SupportRoutes } from "@config/routes";
 
 export const UserFooter: FC<{
   name: string;
@@ -10,9 +10,21 @@ export const UserFooter: FC<{
   initials: string;
   avatarUrl?: string;
   isAdmin: boolean;
+  /** Admins and support members open the team inbox from here. */
+  isStaff?: boolean;
   onLogout: () => void;
-}> = ({ name, email, initials, avatarUrl, isAdmin, onLogout }) => (
+}> = ({ name, email, initials, avatarUrl, isAdmin, isStaff, onLogout }) => (
   <div className="flex flex-col gap-2">
+    {isStaff && (
+      <Link
+        to={SupportRoutes.Inbox}
+        search={{ chatId: undefined }}
+        className="text-muted hover:text-primary flex items-center gap-2 text-sm"
+      >
+        <LuHeadset className="size-4" />
+        Inbox echipă
+      </Link>
+    )}
     {isAdmin && (
       <Link
         to={AdminRoutes.Overview}

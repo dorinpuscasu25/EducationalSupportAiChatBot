@@ -53,6 +53,12 @@ func NewIndexer(db *gorm.DB, embedder *Embedder, dir string) *Indexer {
 
 func (ix *Indexer) Dir() string { return ix.dir }
 
+// ReadOnly protects a published knowledge base from local folder synchronisation.
+// Query embeddings and retrieval stay enabled independently of this setting.
+func (ix *Indexer) ReadOnly() bool {
+	return strings.EqualFold(strings.TrimSpace(os.Getenv("KNOWLEDGE_READ_ONLY")), "true")
+}
+
 // LastReport returns the current or most recent run, if any.
 func (ix *Indexer) LastReport() *Report {
 	ix.mu.Lock()
@@ -67,8 +73,14 @@ func (ix *Indexer) LastReport() *Report {
 // ErrSyncRunning is returned when a synchronisation is already in progress.
 var ErrSyncRunning = errors.New("sync_already_running")
 
+// ErrReadOnly means indexing is disabled on a search-only deployment.
+var ErrReadOnly = errors.New("knowledge_read_only")
+
 // StartAsync launches a sync in the background.
 func (ix *Indexer) StartAsync(force bool) error {
+	if ix.ReadOnly() {
+		return ErrReadOnly
+	}
 	ix.mu.Lock()
 	if ix.running {
 		ix.mu.Unlock()
@@ -86,6 +98,9 @@ func (ix *Indexer) StartAsync(force bool) error {
 // With force, every file is re-read even if unchanged (e.g. after enabling
 // embeddings or OCR, or to retry failed files).
 func (ix *Indexer) Sync(ctx context.Context, force bool) (*Report, error) {
+	if ix.ReadOnly() {
+		return nil, ErrReadOnly
+	}
 	ix.mu.Lock()
 	if ix.running {
 		ix.mu.Unlock()

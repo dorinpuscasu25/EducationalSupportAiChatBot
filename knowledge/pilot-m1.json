@@ -1,0 +1,63 @@
+{
+  "schema_version": 1,
+  "course_id": "beauty-business",
+  "module_id": 1,
+  "title": "Managementul priorităților",
+  "status": "proposed_for_preparation",
+  "approved_for_indexing": false,
+  "source_root": "data",
+  "lessons": [
+    {
+      "lesson_id": 1,
+      "source_id": "9544257f762823c938ac2df50a08cc34ee0d63893ad0a262da800f60c6aa35d1",
+      "path": "MODULE CURS /M1 MANAGEMENTUL PRIORITATILOR/M1 LECTIA 1_.docx",
+      "sha256": "d557fc6dad1b8d23aac178b1f19cd0c29201adff9dbdcb7bf2de8bd9691c0f4b"
+    },
+    {
+      "lesson_id": 2,
+      "source_id": "3c60c4648d87cb10b053496dc57ff7802cf56b4fb9b16006bb25234b5977a081",
+      "path": "MODULE CURS  3/M1 MANAGEMENTUL PRIORITATILOR/M1 LECTIA 2.docx",
+      "sha256": "a7206707529a8fb7d7a83b37aab704777fc73bc421698a5a0bc41d368c656809"
+    },
+    {
+      "lesson_id": 3,
+      "source_id": "ba1922bc283e85527ae9c7cd122f165f8115c65075286274eb67085f23cbffa8",
+      "path": "MODULE CURS  3/M1 MANAGEMENTUL PRIORITATILOR/M1 LECTIA 3.docx",
+      "sha256": "a57ffacb418439917b791bfc16aecf9f95a607faec490db5c2457d86f7eba33d"
+    },
+    {
+      "lesson_id": 4,
+      "source_id": "91ad6f4f2ee52e882c733c00287ce7075b031ded2c2624317244b5c313839ea3",
+      "path": "MODULE CURS /M1 MANAGEMENTUL PRIORITATILOR/M1 LECTIA 4.docx",
+      "sha256": "0abe14be11092fd824d8fe17a271eac7ad4d606c360e9fe19aa1e5a95f3ac944"
+    },
+    {
+      "lesson_id": 5,
+      "source_id": "ac649df0a6169c538871a8c3faefd89f7034283f2bf0f74e318e48404306e4a4",
+      "path": "MODULE CURS  2/M1 MANAGEMENTUL PRIORITATILOR/M1 LECTIA 5.docx",
+      "sha256": "b165538bb11abf09885140ae8f2a87483d071f15d5fd2d5520d8963e8c3a7249"
+    },
+    {
+      "lesson_id": 6,
+      "source_id": "6a4d9c5640494a5bc18bbab9c13c41a96090b000024db385db6deb339f411d1e",
+      "path": "MODULE CURS  2/M1 MANAGEMENTUL PRIORITATILOR/M1 LECTIA 6.docx",
+      "sha256": "12a4a69b705ee4d080086167273e0ba264b1f3067045d1296bf8bfb0bd3a8291"
+    },
+    {
+      "lesson_id": 7,
+      "source_id": "8e61955ebf065223205821a8c83dc4e43c93db0266be5523794eee89887f2701",
+      "path": "MODULE CURS  3/M1 MANAGEMENTUL PRIORITATILOR/M1 LECTIA 7_.docx",
+      "sha256": "17ea612d7d8c7cee19c86d35d631ae156af3f51a8722e3d20b03b403896c60ce"
+    }
+  ],
+  "aggregate_to_compare": {
+    "source_id": "1fa2ada36453aeb824446bb1633e230e3d4eec2a77ccdd5ad9913988d2f51654",
+    "path": "MODULE CURS  2/M1 MANAGEMENTUL PRIORITATILOR/all in one.docx",
+    "sha256": "df1da987e8c1abb45ffcdfeda1236cf5067f71e329a77e2c135353587f240abf"
+  },
+  "notes": [
+    "Selecția reunește cele trei foldere; numele folderelor nu stabilesc versiuni.",
+    "Urmează extragerea structurată și compararea textului înainte de aprobarea pentru indexare.",
+    "Verifică hash-urile față de catalog înaintea extracției; nu utiliza o selecție devenită învechită."
+  ]
+}

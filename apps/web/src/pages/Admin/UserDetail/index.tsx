@@ -75,6 +75,14 @@ export const AdminUserDetailContainer = ({ userId }: { userId: string }) => {
           }),
         )
       }
+      onToggleSupport={() =>
+        startAccess(() =>
+          setRole.mutate({
+            id: userId,
+            role: role === "support" ? "user" : "support",
+          }),
+        )
+      }
       busy={activate.isPending || suspend.isPending || setRole.isPending}
       activateError={actionError(activate.error)}
       suspendError={actionError(suspend.error)}

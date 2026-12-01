@@ -1,6 +1,6 @@
 type MergeableMessage = {
   id: string;
-  role: "user" | "assistant";
+  role: string;
   content: string;
   server_id?: string;
   complete?: boolean;

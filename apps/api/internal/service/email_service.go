@@ -115,6 +115,22 @@ func (s *EmailService) SendPasswordChanged(toEmail, name string) error {
 	})
 }
 
+// SendSupportRequest tells a team member a student needs a human answer.
+func (s *EmailService) SendSupportRequest(toEmail, name, student, question, link string) error {
+	body := []string{}
+	if question = strings.TrimSpace(question); question != "" {
+		body = append(body, "Ultima întrebare: „"+truncateRunes(question, 500)+"”")
+	}
+	body = append(body, "Deschide conversația: "+link)
+	return s.send(toEmail, student+" are nevoie de ajutorul echipei", emailContent{
+		Title:     "Un cursant are nevoie de ajutor",
+		Preheader: student + " a cerut ajutorul echipei academiei.",
+		Intro:     greeting(name) + student + " are nevoie de un răspuns de la echipă în asistent.",
+		Body:      body,
+		Footer:    "Intră în conversație din inboxul echipei; cursantul vede când te conectezi.",
+	})
+}
+
 func greeting(name string) string {
 	name = strings.TrimSpace(name)
 	if name == "" {

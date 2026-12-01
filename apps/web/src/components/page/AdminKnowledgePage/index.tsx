@@ -56,6 +56,7 @@ export const AdminKnowledgePage: FC<Props> = ({
   const docs = overview?.documents ?? [];
   const sync = overview?.sync;
   const running = !!sync?.running;
+  const readOnly = !!overview?.read_only;
   const ready = docs.filter((d) => d.status === "ready").length;
   const problems = docs.filter((d) => d.status !== "ready");
 
@@ -68,14 +69,18 @@ export const AdminKnowledgePage: FC<Props> = ({
           <div className="flex items-center gap-2">
             <Button
               variant="ghost"
-              disabled={running || syncPending}
+              disabled={readOnly || running || syncPending}
               onClick={() => onSync(true)}
-              title="Recitește toate fișierele, inclusiv cele neschimbate"
+              title={
+                readOnly
+                  ? "Biblioteca se pregătește local și se importă separat"
+                  : "Recitește toate fișierele, inclusiv cele neschimbate"
+              }
             >
               Reindexează tot
             </Button>
             <Button
-              disabled={running || syncPending}
+              disabled={readOnly || running || syncPending}
               onClick={() => onSync(false)}
             >
               <LuRefreshCw
@@ -106,18 +111,29 @@ export const AdminKnowledgePage: FC<Props> = ({
           </div>
 
           <Card theme="subtle" spacing="md">
-            <h3 className="font-semibold">Cum adaugi documente</h3>
-            <p className="text-secondary mt-2 text-sm leading-6">
-              Pune fișierele (PDF, DOCX, PPTX, TXT, MD) în folderul{" "}
-              <code className="bg-primary/10 rounded px-1">documents/</code> al
-              proiectului. Subfolderele devin categorii (de exemplu{" "}
-              <code className="bg-primary/10 rounded px-1">
-                documents/Modulul 1/curs.pdf
-              </code>
-              ). Apoi apasă „Sincronizează folderul”: fișierele noi sunt
-              indexate, cele modificate reindexate, iar cele șterse dispar din
-              baza asistentului.
-            </p>
+            <h3 className="font-semibold">
+              {readOnly ? "Bibliotecă pregătită local" : "Cum adaugi documente"}
+            </h3>
+            {readOnly ? (
+              <p className="text-secondary mt-2 text-sm leading-6">
+                Asistentul folosește biblioteca importată după pregătirea și
+                verificarea materialelor locale. Actualizările se pregătesc
+                separat și se importă ca o versiune nouă. Căutarea în biblioteca
+                disponibilă rămâne activă.
+              </p>
+            ) : (
+              <p className="text-secondary mt-2 text-sm leading-6">
+                Pune fișierele (PDF, DOCX, PPTX, TXT, MD) în folderul{" "}
+                <code className="bg-primary/10 rounded px-1">documents/</code>{" "}
+                al proiectului. Subfolderele devin categorii (de exemplu{" "}
+                <code className="bg-primary/10 rounded px-1">
+                  documents/Modulul 1/curs.pdf
+                </code>
+                ). Apoi apasă „Sincronizează folderul”: fișierele noi sunt
+                indexate, cele modificate reindexate, iar cele șterse dispar din
+                baza asistentului.
+              </p>
+            )}
             {sync && (
               <p className="text-muted mt-3 text-xs">
                 {running ? "Sincronizare pornită" : "Ultima sincronizare"}{" "}
@@ -209,8 +225,9 @@ export const AdminKnowledgePage: FC<Props> = ({
                 )}
                 {!loading && docs.length === 0 && (
                   <Table.Message colSpan={7}>
-                    Niciun document încă. Adaugă fișiere în folderul documents/
-                    și sincronizează.
+                    {readOnly
+                      ? "Biblioteca nu a fost încă importată. Pregătește și importă materialele locale pentru a activa asistența din cursuri."
+                      : "Niciun document încă. Adaugă fișiere în folderul documents/ și sincronizează."}
                   </Table.Message>
                 )}
                 {docs.map((d) => (

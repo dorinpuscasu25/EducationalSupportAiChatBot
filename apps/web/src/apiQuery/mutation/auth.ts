@@ -1,3 +1,4 @@
+import { forgetPushOnSignOut } from "@utils/push";
 import { AuthApi, type RegisterPayload } from "@api/auth";
 import type { AuthResponse } from "@api/auth/response";
 import { clearStoredToken, setStoredToken } from "@api/http";
@@ -54,13 +55,18 @@ export const useResetPassword = () =>
       AuthApi.resetPassword(v.email, v.code, v.newPassword),
   });
 
-/** Not a request: drops the token and every cached query, then leaves. */
+/**
+ * Drops the token and every cached query, then leaves. This device first
+ * stops receiving the user's push notifications (best effort, bounded).
+ */
 export const useLogout = () => {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   return () => {
-    clearStoredToken();
-    queryClient.clear();
-    navigate({ to: AuthRoutes.Login, search: { redirect: undefined } });
+    void forgetPushOnSignOut().finally(() => {
+      clearStoredToken();
+      queryClient.clear();
+      navigate({ to: AuthRoutes.Login, search: { redirect: undefined } });
+    });
   };
 };

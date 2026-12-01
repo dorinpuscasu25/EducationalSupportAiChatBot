@@ -33,8 +33,8 @@ services:
       DB_PASSWORD: ${POSTGRES_PASSWORD:-academy}
       DB_NAME: ${POSTGRES_DB:-academy}
       DB_SSLMODE: disable
-      DB_TIMEZONE: Europe/Chisinau
-      TZ: Europe/Chisinau
+      DB_TIMEZONE: Europe/Bucharest
+      TZ: Europe/Bucharest
       DOCUMENTS_DIR: /documents
     volumes:
       # The course materials, read-only: drop files into ./documents.

@@ -5,6 +5,7 @@ import { tanstackRouter } from "@tanstack/router-plugin/vite";
 import tailwindcss from "@tailwindcss/vite";
 import tsconfigPaths from "vite-tsconfig-paths";
 import svgr from "vite-plugin-svgr";
+import { webManifest } from "./vite-plugins/web-manifest";
 
 // https://vite.dev/config/
 export default defineConfig(({ mode }) => {
@@ -25,6 +26,7 @@ export default defineConfig(({ mode }) => {
       babel({ presets: [reactCompilerPreset()] }),
       tailwindcss(),
       svgr(),
+      webManifest(env.VITE_APP_NAME || "Asistent Academie"),
     ],
     server: {
       // Dev proxy so the browser talks to one origin: no CORS preflight, and the

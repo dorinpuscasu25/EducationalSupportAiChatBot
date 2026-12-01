@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { test } from "vitest";
+import { describe, expect, test } from "vitest";
 
 import { toStreamEvent } from "./stream-events";
 
@@ -25,4 +25,21 @@ test("parses chat_created, assistant_saved and done", () => {
 
 test("ignores unknown events", () => {
   assert.equal(toStreamEvent("tool_start", {}), null);
+});
+
+describe("team escalation event", () => {
+  test("chat_status carries the new status and the note for the student", () => {
+    expect(
+      toStreamEvent("chat_status", {
+        status: "waiting",
+        message: { id: "n-1", role: "system", content: "Am anunțat echipa" },
+      }),
+    ).toEqual({
+      event: "chat_status",
+      data: {
+        status: "waiting",
+        message: { id: "n-1", role: "system", content: "Am anunțat echipa" },
+      },
+    });
+  });
 });

@@ -53,8 +53,13 @@ type ChatService struct {
 	searcher   *knowledge.Searcher
 	llm        *LLMService
 	billing    *BillingService
+	support    *SupportService
 	historyMax int
 }
+
+// ConfigureSupport connects the team inbox: escalations and team members
+// answering instead of the assistant.
+func (s *ChatService) ConfigureSupport(support *SupportService) { s.support = support }
 
 func NewChatService(chatRepo repository.ChatRepository, searcher *knowledge.Searcher, llm *LLMService, billing *BillingService) *ChatService {
 	historyMax, _ := strconv.Atoi(os.Getenv("CHAT_HISTORY_MESSAGES"))
@@ -136,7 +141,7 @@ func (s *ChatService) StartChatStream(ctx context.Context, userID, content strin
 		discardAttachments(files)
 		return nil, nil, err
 	}
-	chat, err := s.chatRepo.CreateChat(model.Chat{UserID: userID, Title: fallbackTitle(content)})
+	chat, err := s.chatRepo.CreateChat(model.Chat{UserID: userID, Title: fallbackTitle(content), Status: model.ChatStatusAI})
 	if err != nil {
 		discardAttachments(files)
 		return nil, nil, err
@@ -157,6 +162,19 @@ func (s *ChatService) StreamMessage(ctx context.Context, chatID, userID, content
 		discardAttachments(files)
 		return nil, nil, ErrForbidden
 	}
+	// A team member is in the conversation: the message goes to them, and
+	// the assistant stays silent (and costs nothing).
+	if chat.Status == model.ChatStatusHuman {
+		msg, err := s.saveStudentMessage(chat.ID, content, files)
+		if err != nil {
+			return nil, nil, err
+		}
+		_ = s.chatRepo.PatchChat(chat.ID, map[string]interface{}{})
+		if s.support != nil {
+			s.support.StudentWrote(chat, content)
+		}
+		return msg, nil, nil
+	}
 	if err := s.billing.CheckQuota(userID); err != nil {
 		discardAttachments(files)
 		return nil, nil, err
@@ -164,21 +182,50 @@ func (s *ChatService) StreamMessage(ctx context.Context, chatID, userID, content
 	return s.answer(ctx, chat, userID, content, files, chat.Messages, cb)
 }
 
-func (s *ChatService) answer(ctx context.Context, chat *model.Chat, userID, content string, files []PreparedAttachment, previous []model.ChatMessage, cb ChatStreamCallbacks) (*model.ChatMessage, []Source, error) {
-	userMsg, err := s.chatRepo.AddMessage(model.ChatMessage{ChatID: chat.ID, Role: "user", Content: content})
+// RequestTeam is the student asking for a person from the academy team.
+func (s *ChatService) RequestTeam(chatID, userID string) (*model.Chat, error) {
+	chat, err := s.chatRepo.GetChatByID(chatID)
+	if err != nil {
+		return nil, err
+	}
+	if chat.UserID != userID {
+		return nil, ErrForbidden
+	}
+	if s.support == nil {
+		return nil, errors.New("support inbox not configured")
+	}
+	if _, err := s.support.Escalate(chat, EscalatedByStudent); err != nil && !errors.Is(err, ErrChatNotEscalatable) {
+		return nil, err
+	}
+	return s.GetChat(chatID, userID)
+}
+
+// saveStudentMessage stores a question and its files.
+func (s *ChatService) saveStudentMessage(chatID, content string, files []PreparedAttachment) (*model.ChatMessage, error) {
+	userMsg, err := s.chatRepo.AddMessage(model.ChatMessage{ChatID: chatID, Role: model.MessageRoleUser, Content: content})
 	if err != nil {
 		discardAttachments(files)
-		return nil, nil, err
+		return nil, err
 	}
-	var images []string
 	for _, f := range files {
 		f.MessageID = userMsg.ID
 		saved, err := s.chatRepo.AddAttachment(f.ChatAttachment)
 		if err != nil {
 			discardAttachments(files)
-			return nil, nil, err
+			return nil, err
 		}
 		userMsg.Attachments = append(userMsg.Attachments, *saved)
+	}
+	return userMsg, nil
+}
+
+func (s *ChatService) answer(ctx context.Context, chat *model.Chat, userID, content string, files []PreparedAttachment, previous []model.ChatMessage, cb ChatStreamCallbacks) (*model.ChatMessage, []Source, error) {
+	userMsg, err := s.saveStudentMessage(chat.ID, content, files)
+	if err != nil {
+		return nil, nil, err
+	}
+	var images []string
+	for _, f := range files {
 		if f.ImageDataURL != "" {
 			images = append(images, f.ImageDataURL)
 		}
@@ -193,10 +240,17 @@ func (s *ChatService) answer(ctx context.Context, chat *model.Chat, userID, cont
 	sources := toSources(results)
 
 	var answer strings.Builder
-	onChunk := func(token string) error {
-		answer.WriteString(token)
-		return cb.OnChunk(token)
+	// The assistant opens an answer with escalationMarker when the team
+	// should step in; the marker is never shown to the student.
+	marker := &markerFilter{marker: escalationMarker}
+	emit := func(text string) error {
+		if text == "" {
+			return nil
+		}
+		answer.WriteString(text)
+		return cb.OnChunk(text)
 	}
+	onChunk := func(token string) error { return emit(marker.Push(token)) }
 
 	var usage LLMUsage
 	if s.llm.Demo() {
@@ -204,8 +258,18 @@ func (s *ChatService) answer(ctx context.Context, chat *model.Chat, userID, cont
 	} else {
 		usage, err = s.llm.StreamChat(ctx, history, buildContext(sources), onChunk)
 	}
+	if flushErr := emit(marker.Flush()); err == nil {
+		err = flushErr
+	}
 	if err != nil && answer.Len() == 0 {
 		return userMsg, nil, fmt.Errorf("llm: %w", err)
+	}
+	escalate := marker.Found()
+	final := answer.String()
+	// Fallback: the marker written later in the answer than asked.
+	if strings.Contains(final, escalationMarker) {
+		escalate = true
+		final = strings.TrimSpace(strings.ReplaceAll(final, escalationMarker, ""))
 	}
 	if err != nil {
 		// Keep what was streamed so the student does not lose a partial answer.
@@ -215,8 +279,8 @@ func (s *ChatService) answer(ctx context.Context, chat *model.Chat, userID, cont
 	sourcesJSON, _ := json.Marshal(sources)
 	assistantMsg, saveErr := s.chatRepo.AddMessage(model.ChatMessage{
 		ChatID:  chat.ID,
-		Role:    "assistant",
-		Content: answer.String(),
+		Role:    model.MessageRoleAssistant,
+		Content: final,
 		Sources: datatypes.JSON(sourcesJSON),
 	})
 	if saveErr != nil {
@@ -224,7 +288,15 @@ func (s *ChatService) answer(ctx context.Context, chat *model.Chat, userID, cont
 	}
 	_ = s.chatRepo.PatchChat(chat.ID, map[string]interface{}{})
 	if cb.OnEvent != nil {
-		_ = cb.OnEvent(ChatStreamEvent{Type: "assistant_saved", Data: map[string]any{"message_id": assistantMsg.ID}})
+		_ = cb.OnEvent(ChatStreamEvent{Type: "assistant_saved", Data: map[string]any{"message_id": assistantMsg.ID, "content": final}})
+	}
+	if escalate && s.support != nil && chat.Status == model.ChatStatusAI {
+		note, err := s.support.Escalate(chat, EscalatedByAssistant)
+		if err != nil && !errors.Is(err, ErrChatNotEscalatable) {
+			logger.Warn("Escalation failed", zap.Error(err))
+		} else if note != nil && cb.OnEvent != nil {
+			_ = cb.OnEvent(ChatStreamEvent{Type: "chat_status", Data: map[string]any{"status": chat.Status, "message": note}})
+		}
 	}
 
 	if usage.TotalTokens == 0 && !s.llm.Demo() {
@@ -252,6 +324,14 @@ func (s *ChatService) buildHistory(previous []model.ChatMessage, content string,
 		if strings.TrimSpace(text) == "" {
 			continue
 		}
+		switch m.Role {
+		case model.MessageRoleSystem:
+			continue
+		case model.MessageRoleAgent:
+			// The model only knows user/assistant turns; keep who said it.
+			history = append(history, LLMMessage{Role: model.MessageRoleAssistant, Content: "[Mesaj de la " + orDefault(m.AuthorName, "echipa academiei") + ", din echipa academiei]\n" + text})
+			continue
+		}
 		history = append(history, LLMMessage{Role: m.Role, Content: text})
 	}
 	return append(history, LLMMessage{Role: "user", Content: content, Images: images})
@@ -271,7 +351,7 @@ func retrievalQuery(previous []model.ChatMessage, content string, files []model.
 		return content
 	}
 	for i := len(previous) - 1; i >= 0; i-- {
-		if previous[i].Role == "user" {
+		if previous[i].Role == model.MessageRoleUser {
 			return previous[i].Content + "\n" + content
 		}
 	}
@@ -382,3 +462,62 @@ func (s *ChatService) updateTitle(chatID, firstMessage string) {
 	}
 	_ = s.chatRepo.PatchChat(chatID, map[string]interface{}{"title": title})
 }
+
+// escalationMarker opens an answer the team should follow up (see
+// prompts/assistant.md).
+const escalationMarker = "[[ECHIPA]]"
+
+// markerFilter strips a marker from the start of a streamed answer. Tokens
+// are held back only while they could still be the start of the marker.
+type markerFilter struct {
+	marker  string
+	pending string
+	decided bool
+	found   bool
+	// trim drops whitespace after a stripped marker until the answer starts.
+	trim bool
+}
+
+func (f *markerFilter) Push(token string) string {
+	if f.trim {
+		token = strings.TrimLeft(token, " \t\r\n")
+		f.trim = token == ""
+		return token
+	}
+	if f.decided {
+		return token
+	}
+	f.pending += token
+	trimmed := strings.TrimLeft(f.pending, " \t\r\n")
+	if strings.HasPrefix(trimmed, f.marker) {
+		f.decided, f.found = true, true
+		out := strings.TrimLeft(trimmed[len(f.marker):], " \t\r\n")
+		f.pending = ""
+		f.trim = out == ""
+		return out
+	}
+	if trimmed == "" || strings.HasPrefix(f.marker, trimmed) {
+		return ""
+	}
+	f.decided = true
+	out := f.pending
+	f.pending = ""
+	return out
+}
+
+// Flush returns what is still held back when the answer ends.
+func (f *markerFilter) Flush() string {
+	if f.decided {
+		return ""
+	}
+	f.decided = true
+	out := f.pending
+	f.pending = ""
+	if strings.TrimSpace(out) == f.marker {
+		f.found = true
+		return ""
+	}
+	return out
+}
+
+func (f *markerFilter) Found() bool { return f.found }

@@ -1,5 +1,5 @@
 import { memo, type FC } from "react";
-import { LuGraduationCap, LuRotateCw } from "react-icons/lu";
+import { LuGraduationCap, LuRotateCw, LuUserRound } from "react-icons/lu";
 import { twJoin } from "tailwind-merge";
 import type { MessageFeedbackRating } from "@api/chats/response";
 import type { Message } from "@app_types/chat";
@@ -31,18 +31,41 @@ const ThinkingIndicator = () => (
 
 export const MessageItem: FC<Props> = memo(
   ({ message, readOnly = false, onRetry, onFeedback, loadAttachment }) => {
+    // A note such as "X joined the conversation", not a message.
+    if (message.role === "system") {
+      return (
+        <p
+          role="note"
+          className="text-muted border-border mx-auto w-fit max-w-xl rounded-xl border px-4 py-1.5 text-center text-xs"
+        >
+          {message.content}
+        </p>
+      );
+    }
+    const isAgent = message.role === "agent";
     const isAssistant = message.role === "assistant";
 
     return (
-      <article className={twJoin("flex", !isAssistant && "justify-end")}>
+      <article
+        className={twJoin("flex", !isAssistant && !isAgent && "justify-end")}
+      >
         <div
           className={twJoin(
             "text-soft min-w-0 rounded-lg px-4 py-3 text-[15px] leading-7 wrap-break-word sm:px-5",
             isAssistant
               ? "w-full"
-              : "border-subtle/15 bg-subtle/10 max-w-[90%] border sm:max-w-4/5",
+              : isAgent
+                ? "border-border bg-pop/40 w-full border"
+                : "border-subtle/15 bg-subtle/10 max-w-[90%] border sm:max-w-4/5",
           )}
         >
+          {isAgent && (
+            <div className="text-accent mb-3 flex items-center gap-2 text-xs font-semibold tracking-wide">
+              <LuUserRound className="size-4" />
+              {message.author_name || "Echipa academiei"}
+              <span className="text-muted font-normal">· Echipa academiei</span>
+            </div>
+          )}
           {isAssistant && (
             <>
               <div className="text-accent mb-4 flex items-center gap-2 text-xs font-semibold tracking-wide">
