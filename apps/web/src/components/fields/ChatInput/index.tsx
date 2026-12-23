@@ -115,7 +115,7 @@ export const ChatInput: React.FC<Props> = ({
           aria-label="Întrebarea ta"
           aria-multiline="true"
           suppressContentEditableWarning
-          data-placeholder="Scrie sau spune ce se întâmplă în salonul tău…"
+          data-placeholder="Scrie sau înregistrează întrebarea ta…"
           autoFocus={!isMobile}
           className={twMerge(
             "max-h-[30dvh] min-h-14 w-full gap-2 overflow-y-auto px-4 py-3.5 wrap-anywhere whitespace-pre-wrap outline-0 sm:max-h-80",

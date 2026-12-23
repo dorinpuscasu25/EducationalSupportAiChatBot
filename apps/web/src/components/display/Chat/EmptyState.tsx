@@ -28,8 +28,8 @@ export const EmptyState: FC<{ onAsk?: (question: string) => void }> = ({
       Cu ce te pot ajuta?
     </h1>
     <p className="text-muted mx-auto mt-3 max-w-xl text-sm leading-6">
-      Povestește-mi situația din salonul tău, în scris sau printr-un mesaj
-      vocal. Poți atașa și o poză, un tabel sau un document.
+      Povestește-mi situația ta, în scris sau printr-un mesaj vocal. Poți atașa
+      și o poză, un tabel sau un document.
     </p>
     {onAsk && (
       <div className="mx-auto mt-8 grid max-w-3xl gap-2 sm:grid-cols-3">

@@ -457,11 +457,24 @@ func toSources(results []knowledge.Result) []Source {
 	return sources
 }
 
+// answerReminder closes the instructions: the model follows best what it reads
+// last, and without it answers grow long and end in a chain of questions.
+const answerReminder = `
+
+## Înainte să trimiți
+
+Recitește răspunsul ca și cum l-ai primi tu pe telefon.
+- Este deja răspunsul complet? Cursanta trebuie să poată face ceva cu el fără să îți mai scrie.
+- Termină cu sfatul, nu cu o întrebare. Șterge finalurile de tipul „Spune-mi, cât încasează…?”, „Ce te apasă…?”, „Tu lucrezi deja…?”. Dacă o cifră de la ea ar ajuta, spune ce să calculeze cu ea.
+- Lași o singură întrebare scurtă numai dacă, fără răspunsul ei, orice sfat ar fi ghicit: mesajul este prea vag ca să știi despre ce e vorba.
+- Are cel mult 120 de cuvinte, în afară de modele, mesaje și calcule cerute? Taie ce nu schimbă ce are de făcut. Preferă propozițiile în locul listelor.
+- La un salut sau la „cu ce mă poți ajuta?” ajung una-trei propoziții, fără listă.`
+
 // buildContext is appended to the system prompt: the course passages the answer
 // starts from.
 func buildContext(sources []Source) string {
 	if len(sources) == 0 {
-		return "## Informații de referință\n\nNu s-a găsit un pasaj din curs pentru acest mesaj. Pentru o întrebare de business ajută cu principiile de mai sus; nu inventa fapte despre academie."
+		return "## Informații de referință\n\nNu s-a găsit un pasaj din curs pentru acest mesaj. Pentru o întrebare de business ajută cu principiile de mai sus; nu inventa fapte despre academie." + answerReminder
 	}
 	var b strings.Builder
 	b.WriteString("## Informații de referință\n\nInformații interne ale academiei. Folosește-le pentru răspuns, fără să le menționezi ca surse.\n")
@@ -478,6 +491,7 @@ func buildContext(sources []Source) string {
 		}
 		fmt.Fprintf(&b, "\n%s\n", src.Excerpt)
 	}
+	b.WriteString(answerReminder)
 	return b.String()
 }
 
