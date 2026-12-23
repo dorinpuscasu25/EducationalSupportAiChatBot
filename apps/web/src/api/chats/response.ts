@@ -7,10 +7,17 @@ export type MessageFeedbackRating =
 export type ChatStatus = "ai" | "waiting" | "human";
 
 /**
- * user: the student · assistant: the AI · agent: a team member ·
- * system: a note such as "X joined the conversation".
+ * Why the team is involved. student: asked for them · assistant: could not
+ * help · review: the team approves answers before they are sent.
  */
-export type MessageRole = "user" | "assistant" | "agent" | "system";
+export type EscalationReason = "student" | "assistant" | "review";
+
+/**
+ * user: the student · assistant: the AI · agent: a team member ·
+ * system: a note such as "X joined the conversation" · draft: an answer the
+ * team has not approved yet (only the team and administrators get it).
+ */
+export type MessageRole = "user" | "assistant" | "agent" | "system" | "draft";
 
 /** A chat as listed in the sidebar. */
 export interface ChatSummary {
@@ -21,6 +28,7 @@ export interface ChatSummary {
   /** The team member in the conversation, while status is "human". */
   agent_name?: string;
   escalated_at?: string;
+  escalation_reason?: EscalationReason;
   created_at: string;
   updated_at: string;
 }

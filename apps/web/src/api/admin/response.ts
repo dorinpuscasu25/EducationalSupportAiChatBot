@@ -38,6 +38,8 @@ export type SessionSummary = {
 /** Admin-controlled switches. */
 export type AdminSettings = {
   auto_activate_users: boolean;
+  /** Answers wait for the team before students get them. */
+  review_answers: boolean;
 };
 
 export type DailyCount = { day: string; count: number };

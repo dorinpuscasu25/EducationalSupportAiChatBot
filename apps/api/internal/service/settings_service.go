@@ -46,11 +46,13 @@ func (s *SettingsService) SetBool(key string, value bool, actorID string) error 
 // AdminSettings is the whole switch panel, as the admin UI reads it.
 type AdminSettings struct {
 	AutoActivateUsers bool `json:"auto_activate_users"`
+	ReviewAnswers     bool `json:"review_answers"`
 }
 
 func (s *SettingsService) All() AdminSettings {
 	return AdminSettings{
 		// Default off: an account should not reach the corpus without a decision.
 		AutoActivateUsers: s.Bool(model.SettingAutoActivateUsers, false),
+		ReviewAnswers:     s.Bool(model.SettingReviewAnswers, false),
 	}
 }

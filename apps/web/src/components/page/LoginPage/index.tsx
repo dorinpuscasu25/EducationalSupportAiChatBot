@@ -1,9 +1,9 @@
 import type { FC } from "react";
 import { Link } from "@tanstack/react-router";
-import { Form } from "@components/core/Form";
+import { Button } from "@components/core/Button";
+import { Control } from "@components/core/Control";
 import { Alert } from "@components/display/Alert";
 import { AuthShell } from "@components/layout/AuthShell";
-import { useAppForm } from "@hooks/form.hook";
 import { AuthRoutes } from "@config/routes";
 
 export type LoginValues = { email: string; password: string };
@@ -15,11 +15,6 @@ type Props = {
 };
 
 export const LoginPage: FC<Props> = ({ onSubmit, pending, error }) => {
-  const form = useAppForm({
-    defaultValues: { email: "", password: "" } as LoginValues,
-    onSubmit: ({ value }) => onSubmit(value),
-  });
-
   return (
     <AuthShell
       title="Autentificare"
@@ -36,26 +31,54 @@ export const LoginPage: FC<Props> = ({ onSubmit, pending, error }) => {
         </>
       }
     >
-      <Form onSubmit={form.handleSubmit} className="flex flex-col gap-4">
+      <form
+        id="login-form"
+        method="post"
+        autoComplete="on"
+        className="flex flex-col gap-4"
+        onSubmit={(event) => {
+          event.preventDefault();
+          if (pending) return;
+          // Password managers may fill the DOM without firing input/change.
+          // Read the submitted controls directly and let the browser own them,
+          // so a rerender cannot erase credentials supplied by AutoFill.
+          const values = new FormData(event.currentTarget);
+          onSubmit({
+            email: String(values.get("email") ?? ""),
+            password: String(values.get("password") ?? ""),
+          });
+        }}
+      >
         <Alert>{error}</Alert>
-        <form.AppField
-          name="email"
-          children={(field) => (
-            <field.Input
-              label="Email"
-              variant="compact"
-              type="email"
-              autoComplete="email"
-              required
-            />
-          )}
-        />
-        <form.AppField
-          name="password"
-          children={(field) => (
-            <field.PasswordField label="Parolă" variant="compact" required />
-          )}
-        />
+        <label htmlFor="login-email" className="flex flex-col gap-1.5 text-sm">
+          <span className="text-muted">Email</span>
+          <Control.Input
+            id="login-email"
+            name="email"
+            variant="compact"
+            type="email"
+            inputMode="email"
+            autoComplete="username"
+            autoCapitalize="none"
+            autoCorrect="off"
+            spellCheck={false}
+            required
+          />
+        </label>
+        <label
+          htmlFor="login-password"
+          className="flex flex-col gap-1.5 text-sm"
+        >
+          <span className="text-muted">Parolă</span>
+          <Control.Input
+            id="login-password"
+            name="password"
+            type="password"
+            variant="compact"
+            autoComplete="current-password"
+            required
+          />
+        </label>
         <div className="-mt-2 text-right">
           <Link
             to={AuthRoutes.Forgot}
@@ -64,16 +87,15 @@ export const LoginPage: FC<Props> = ({ onSubmit, pending, error }) => {
             Am uitat parola
           </Link>
         </div>
-        <form.AppForm>
-          <form.SubmitButton
-            variant="primary"
-            loading={pending}
-            className="w-full"
-          >
-            Intră în cont
-          </form.SubmitButton>
-        </form.AppForm>
-      </Form>
+        <Button
+          type="submit"
+          variant="primary"
+          loading={pending}
+          className="w-full"
+        >
+          Intră în cont
+        </Button>
+      </form>
     </AuthShell>
   );
 };

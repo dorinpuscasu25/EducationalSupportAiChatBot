@@ -6,6 +6,8 @@ import type { Plugin } from "vite";
 export function webManifest(appName: string): Plugin {
   const manifest = JSON.stringify(
     {
+      // Preserve the identity previously inferred from start_url.
+      id: "/sessions",
       name: appName,
       short_name: appName,
       description: "Asistentul academiei pentru cursanți și echipă.",

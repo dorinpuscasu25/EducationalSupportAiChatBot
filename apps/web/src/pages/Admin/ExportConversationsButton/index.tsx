@@ -21,20 +21,28 @@ export function ExportConversationsButton({ userId }: { userId?: string }) {
   });
 
   return (
-    <div className="flex items-center gap-2">
+    <div className="flex min-w-0 flex-1 flex-wrap items-center gap-2 sm:flex-none">
       {exportChats.isError && (
-        <span className="text-xs text-red-400">
+        <span className="text-highlight text-xs wrap-anywhere">
           {exportChats.error.message}
         </span>
       )}
       <Button
         size="default"
-        className="gap-2"
+        className="w-full gap-2 sm:w-auto"
+        aria-label={
+          exportChats.isPending ? "Se exportă…" : "Exportă conversațiile"
+        }
         disabled={exportChats.isPending}
         onClick={() => exportChats.mutate()}
       >
         <LuDownload className="size-4" />
-        {exportChats.isPending ? "Se exportă…" : "Exportă conversațiile"}
+        <span className="sm:hidden">
+          {exportChats.isPending ? "Se exportă…" : "Exportă"}
+        </span>
+        <span className="hidden sm:inline">
+          {exportChats.isPending ? "Se exportă…" : "Exportă conversațiile"}
+        </span>
       </Button>
     </div>
   );

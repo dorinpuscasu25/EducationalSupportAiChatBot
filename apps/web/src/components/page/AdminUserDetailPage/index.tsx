@@ -19,9 +19,9 @@ import { ActivityChart } from "./ActivityChart";
 import { QuotaForm } from "./QuotaForm";
 
 const Row: FC<{ label: string; value: string }> = ({ label, value }) => (
-  <div className="flex justify-between gap-4">
+  <div className="flex flex-wrap justify-between gap-x-4 gap-y-1">
     <dt className="text-muted">{label}</dt>
-    <dd className="text-right">{value}</dd>
+    <dd className="max-w-full min-w-0 text-right wrap-anywhere">{value}</dd>
   </div>
 );
 
@@ -78,7 +78,7 @@ const EMPTY_STATS: UserStats = {
 const BackButton: FC<{ onBack: () => void }> = ({ onBack }) => (
   <button
     onClick={onBack}
-    className="text-muted hover:text-primary flex items-center gap-2 text-sm"
+    className="text-muted hover:text-primary flex min-h-11 items-center gap-2 text-sm"
   >
     <LuArrowLeft className="size-4" /> Listă
   </button>
@@ -122,7 +122,9 @@ export const AdminUserDetailPage: FC<Props> = ({
         {loadFailure ? (
           <ErrorState {...loadFailure} />
         ) : (
-          <div className="text-muted p-8 text-sm">Se încarcă…</div>
+          <div className="text-muted p-4 text-sm sm:p-6 lg:p-8">
+            Se încarcă…
+          </div>
         )}
       </>
     );
@@ -134,16 +136,16 @@ export const AdminUserDetailPage: FC<Props> = ({
         title={`${u.first_name} ${u.last_name}`}
         subtitle={u.email}
         right={
-          <div className="flex items-center gap-4">
+          <div className="flex flex-wrap items-center gap-3">
             {headerActions}
             <BackButton onBack={onBack} />
           </div>
         }
       />
 
-      <div className="grid gap-5 p-8 lg:grid-cols-3">
+      <div className="grid gap-5 p-4 sm:p-6 lg:grid-cols-3 lg:p-8">
         {/* Left: identity + actions */}
-        <div className="space-y-5 lg:col-span-1">
+        <div className="min-w-0 space-y-5 lg:col-span-1">
           <Card theme="subtle" spacing="md">
             <div className="flex items-center gap-2">
               <UserStatusBadge status={u.status} />
@@ -244,7 +246,7 @@ export const AdminUserDetailPage: FC<Props> = ({
         </div>
 
         {/* Right: quota + usage */}
-        <div className="space-y-5 lg:col-span-2">
+        <div className="min-w-0 space-y-5 lg:col-span-2">
           <Card theme="subtle" spacing="md">
             <h3 className="mb-4 font-semibold">
               Întrebări pe zi
@@ -291,11 +293,11 @@ export const AdminUserDetailPage: FC<Props> = ({
               <ul className="divide-border divide-y">
                 {(sessions ?? d.recent_sessions ?? []).map((s) => (
                   <li key={s.id} className="px-5 py-3">
-                    <div className="flex items-baseline justify-between gap-3">
-                      <span className="truncate font-medium">
+                    <div className="flex min-w-0 flex-col gap-1 sm:flex-row sm:items-baseline sm:justify-between sm:gap-3">
+                      <span className="max-w-full min-w-0 font-medium wrap-anywhere">
                         {onOpenSession ? (
                           <button
-                            className="text-left hover:underline"
+                            className="min-h-11 py-1 text-left hover:underline"
                             onClick={() => onOpenSession(s.id)}
                           >
                             {s.title || "Sesiune fără titlu"}
@@ -311,7 +313,7 @@ export const AdminUserDetailPage: FC<Props> = ({
                     {/* The opening question is the clearest signal of what a
                         student actually needs help with. */}
                     {s.first_question && (
-                      <p className="text-secondary mt-1 text-sm leading-5">
+                      <p className="text-secondary mt-1 text-sm leading-5 wrap-anywhere">
                         {s.first_question}
                       </p>
                     )}
@@ -342,14 +344,16 @@ export const AdminUserDetailPage: FC<Props> = ({
                       <td className="px-5 py-2">
                         {formatDateTime(e.created_at)}
                       </td>
-                      <td className="text-muted px-5 py-2">{e.model}</td>
-                      <td className="px-5 py-2">
+                      <td data-label="Model" className="text-muted px-5 py-2">
+                        {e.model}
+                      </td>
+                      <td data-label="Prompt" className="px-5 py-2">
                         {formatNumber(e.prompt_tokens)}
                       </td>
-                      <td className="px-5 py-2">
+                      <td data-label="Răspuns" className="px-5 py-2">
                         {formatNumber(e.completion_tokens)}
                       </td>
-                      <td className="px-5 py-2 font-medium">
+                      <td data-label="Total" className="px-5 py-2 font-medium">
                         {formatNumber(e.total_tokens)}
                       </td>
                     </tr>

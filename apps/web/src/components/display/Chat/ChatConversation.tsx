@@ -11,6 +11,7 @@ import { motion } from "motion/react";
 import { twJoin } from "tailwind-merge";
 import type { Message } from "@app_types/chat";
 import { MAX_ATTACHMENTS, selectAttachments } from "@config/files";
+import { AccountRoutes } from "@config/routes";
 import { useAppForm } from "@hooks/form.hook";
 import { EmptyState } from "./EmptyState";
 import type { MessageHandlers } from "./MessageItem";
@@ -146,7 +147,7 @@ export const ChatConversation: FC<ChatProps> = ({
             Lasă fișierele aici
           </p>
           <p className="text-muted text-xs">
-            Capturi de ecran, PDF, Word, PowerPoint sau text · max{" "}
+            Poze, PDF, Word, Excel, PowerPoint, text sau audio · max{" "}
             {MAX_ATTACHMENTS} fișiere de 10 MB
           </p>
         </div>
@@ -211,14 +212,26 @@ export const ChatConversation: FC<ChatProps> = ({
                     )
                   }
                   onSubmit={form.handleSubmit}
+                  onVoice={(recording) => {
+                    const { message, files } = form.state.values;
+                    onSubmitMessage?.(message.trim(), [...files, recording]);
+                    clearInput();
+                  }}
                 />
               )}
             />
           )}
         />
         <p className="text-muted mt-2 text-center text-[11px]">
-          Asistentul poate greși. Pentru situații importante, verifică cu echipa
-          academiei.
+          Asistentul poate greși.{" "}
+          <a
+            href={AccountRoutes.Guide}
+            target="_blank"
+            rel="noreferrer"
+            className="hover:text-primary underline"
+          >
+            Cum funcționează
+          </a>
         </p>
       </div>
     </div>

@@ -1,9 +1,12 @@
 import { Button } from "@components/core/Button";
 import { useFieldContext } from "@context/form.context";
 import { useRef, type InputEvent } from "react";
-import { LuArrowUp, LuPaperclip, LuX } from "react-icons/lu";
+import { LuArrowUp, LuMic, LuPaperclip, LuX } from "react-icons/lu";
 import { twMerge } from "tailwind-merge";
 import { CHAT_ATTACHMENT_ACCEPT, MAX_ATTACHMENTS } from "@config/files";
+import { RecordingBar } from "@components/display/Recorder";
+import { useMedia } from "@hooks/core.hooks";
+import { useRecorder } from "@hooks/recorder.hook";
 
 import styles from "./style.module.css";
 
@@ -17,6 +20,8 @@ type Props = {
   notice?: string;
   onRemoveFile: (index: number) => void;
   onSubmit: (value: string) => void;
+  /** A finished recording: sent at once, with whatever is in the composer. */
+  onVoice: (recording: File) => void;
 };
 
 export const ChatInput: React.FC<Props> = ({
@@ -27,8 +32,12 @@ export const ChatInput: React.FC<Props> = ({
   onRemoveFile,
   notice,
   onSubmit,
+  onVoice,
 }) => {
+  const recorder = useRecorder(onVoice);
+  const recording = recorder.state === "recording";
   const field = useFieldContext<string>();
+  const { isMobile } = useMedia();
   const fileInputRef = useRef<HTMLInputElement>(null);
   const addFiles = onAddFiles;
 
@@ -45,7 +54,10 @@ export const ChatInput: React.FC<Props> = ({
     field.handleChange(event.currentTarget.innerText);
   };
 
-  const canSend = !disabled && (!!field.state.value.trim() || files.length > 0);
+  const canSend =
+    !disabled &&
+    recorder.state === "idle" &&
+    (!!field.state.value.trim() || files.length > 0);
 
   const handleKeyDown = (e: React.KeyboardEvent<HTMLDivElement>) => {
     if (e.key !== "Enter" || e.shiftKey) return;
@@ -103,32 +115,59 @@ export const ChatInput: React.FC<Props> = ({
           aria-label="Întrebarea ta"
           aria-multiline="true"
           suppressContentEditableWarning
-          data-placeholder="Întreabă despre cursuri, materiale sau organizare…"
-          autoFocus
+          data-placeholder="Scrie sau spune ce se întâmplă în salonul tău…"
+          autoFocus={!isMobile}
           className={twMerge(
-            "max-h-80 min-h-14 w-full gap-2 overflow-y-auto px-4 py-3.5 wrap-break-word whitespace-pre-wrap outline-0",
+            "max-h-[30dvh] min-h-14 w-full gap-2 overflow-y-auto px-4 py-3.5 wrap-anywhere whitespace-pre-wrap outline-0 sm:max-h-80",
             styles.input,
           )}
           onInput={handleChange}
         />
       </div>
-      {notice && (
+      {(notice || recorder.error) && (
         <p role="alert" className="text-highlight px-4 pb-1 text-xs">
-          {notice}
+          {notice || recorder.error}
         </p>
       )}
       <div className="flex items-center justify-between gap-2 px-2.5 pb-2.5">
-        <div className="flex min-w-0 items-center gap-2">
+        {recording && (
+          <RecordingBar
+            recorder={recorder}
+            finishLabel="Trimite mesajul vocal"
+          />
+        )}
+        <div
+          className={twMerge(
+            "flex min-w-0 items-center gap-2",
+            recording && "hidden",
+          )}
+        >
           <Button
             size="icon"
             className="bg-background/60 p-2"
             type="button"
             aria-label="Atașează fișiere sau capturi de ecran"
-            title="Atașează PDF, Word, PowerPoint, text sau imagini"
+            title="Atașează poze, PDF, Word, Excel, PowerPoint, text sau audio"
             disabled={disabled || files.length >= MAX_ATTACHMENTS}
             onClick={() => fileInputRef.current?.click()}
           >
             <LuPaperclip className="text-primary size-5" />
+          </Button>
+          <Button
+            size="icon"
+            className="bg-background/60 p-2"
+            // Disabled while tapped: the tap effect would keep it dimmed.
+            animate={false}
+            aria-label="Înregistrează un mesaj vocal"
+            title="Înregistrează un mesaj vocal"
+            disabled={
+              disabled ||
+              recorder.state !== "idle" ||
+              files.length >= MAX_ATTACHMENTS
+            }
+            onClick={recorder.start}
+          >
+            <LuMic className="text-primary size-5" />
           </Button>
           <span className="text-muted hidden truncate text-[11px] sm:inline">
             Enter trimite · Shift+Enter rând nou · lipește sau trage fișiere
@@ -150,7 +189,10 @@ export const ChatInput: React.FC<Props> = ({
           aria-label="Trimite"
           disabled={!canSend}
           size="icon"
-          className="bg-primary hover:bg-soft p-2"
+          className={twMerge(
+            "bg-primary hover:bg-soft p-2",
+            recording && "hidden",
+          )}
           onClick={() => onSubmit(field.state.value)}
         >
           <LuArrowUp className="text-background-dark size-5" />

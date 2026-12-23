@@ -31,7 +31,7 @@ export const ChatPage: FC<Props> = ({
           {meta?.title || "Conversație nouă"}
         </h1>
         <p className="text-muted mt-1 text-xs">
-          Cursuri · Materiale · Organizare
+          Salon · Echipă · Cifre · Cursuri
         </p>
       </div>
       {headerAction}

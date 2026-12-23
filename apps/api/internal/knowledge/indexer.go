@@ -197,7 +197,7 @@ func (ix *Indexer) sync(ctx context.Context, report *Report, force bool) error {
 	}
 
 	for path, doc := range byPath {
-		if seen[path] {
+		if seen[path] || strings.HasPrefix(path, UploadPrefix) {
 			continue
 		}
 		if err := ix.deleteDocument(doc.ID); err == nil {
@@ -253,51 +253,7 @@ func (ix *Indexer) indexFile(ctx context.Context, path, rel string, old model.Kn
 		doc.Status = model.DocumentStatusReady
 	}
 
-	var vectors [][]float32
-	if len(chunks) > 0 && ix.embedder.Enabled() {
-		inputs := make([]string, len(chunks))
-		for i, c := range chunks {
-			inputs[i] = embeddingInput(doc.Title, c)
-		}
-		vectors, err = ix.embedder.Embed(ctx, inputs)
-		if err != nil {
-			// Keep the document searchable by text; the next sync retries vectors.
-			logger.Warn("Embedding failed; indexed for full-text only", zap.String("path", rel), zap.Error(err))
-			vectors = nil
-		}
-	}
-
-	txErr := ix.db.Transaction(func(tx *gorm.DB) error {
-		if err := tx.Save(&doc).Error; err != nil {
-			return err
-		}
-		if err := tx.Where("document_id = ?", doc.ID).Delete(&model.KnowledgeChunk{}).Error; err != nil {
-			return err
-		}
-		for i, c := range chunks {
-			row := model.KnowledgeChunk{
-				DocumentID: doc.ID,
-				Ordinal:    c.Ordinal,
-				Heading:    headingFor(doc.Title, c.Heading),
-				Content:    c.Content,
-				PageStart:  c.PageStart,
-				PageEnd:    c.PageEnd,
-			}
-			if err := tx.Create(&row).Error; err != nil {
-				return err
-			}
-			if vectors != nil {
-				if err := tx.Exec(`UPDATE knowledge_chunks SET embedding = ?::vector WHERE id = ?`,
-					vectorLiteral(vectors[i]), row.ID).Error; err != nil {
-					return err
-				}
-			}
-		}
-		return tx.Model(&doc).Updates(map[string]any{
-			"chunk_count": len(chunks),
-			"embedded":    vectors != nil,
-		}).Error
-	})
+	txErr := ix.store(ctx, &doc, chunks)
 	if txErr != nil {
 		return false, txErr
 	}
@@ -314,6 +270,10 @@ func (ix *Indexer) deleteDocument(id string) error {
 		}
 		return tx.Delete(&model.KnowledgeDocument{}, "id = ?", id).Error
 	})
+}
+
+func logEmbeddingFailure(path string, err error) {
+	logger.Warn("Embedding failed; indexed for full-text only", zap.String("path", path), zap.Error(err))
 }
 
 func embeddingInput(title string, c Chunk) string {

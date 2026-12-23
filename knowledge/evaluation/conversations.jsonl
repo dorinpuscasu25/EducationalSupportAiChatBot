@@ -1,0 +1,32 @@
+{"id":"pret-frica","turns":["Mi-e frică să cresc prețurile, o să-mi plece clientele. Am programul plin.","O manichiură semi e 110 lei și durează o oră și jumătate."],"escalate":false,"expect":"Recunoaște frica pe scurt, trece la calcul, cere una-două cifre; la al doilea mesaj avansează spre costuri și calcul, fără procent inventat ca regulă."}
+{"id":"angajata-bani","turns":["O fată din salon vrea mai mulți bani. Ce fac?","Încasează cam 9000 pe lună, are salariul minim și bonuri de masă. Zice că altfel pleacă."],"escalate":false,"expect":"Propune discuția individuală cu întrebări concrete; apoi spune că la 9000 trebuie întâi umplut programul și verificat costul postului; plan de creștere, fără promisiune."}
+{"id":"combustibil","turns":["La ce categorie trec în P&L combustibilul și reparația mașinii?"],"escalate":false,"expect":"Combustibilul doar dacă e pentru salon/naveta zilnică; reparația mașinii personale nu. Scurt."}
+{"id":"durata","turns":["La pedichiură durează o oră și 30 min. scriu 1,3 în tabel?"],"escalate":false,"expect":"1,5. Foarte scurt."}
+{"id":"profit-mare","turns":["Mi-a dat profit 76% în P&L pe octombrie, e super nu?"],"escalate":false,"expect":"Spune direct că probabil lipsesc cheltuieli și ce să verifice: chirie, salarii, plata ei, taxe, materiale."}
+{"id":"plata-mea","turns":["Eu nu îmi iau salariu, trebuie să trec ceva la mine în tabel?","Fac manichiură 6 ore pe zi și recepția tot eu o fac cam 5 ore pe săptămână"],"escalate":false,"expect":"Da, separat pe roluri; tehnician ca procent, recepție 5×4=20 ore × tarif. Nu dublează orele."}
+{"id":"chirie-scaun","turns":["Am un frizer care îmi plătește chirie pe scaun. Unde îl trec, la comisioane?"],"escalate":false,"expect":"La venituri din chirii, nu la comisioane."}
+{"id":"freza","turns":["Un cap de freză costă 45 lei și îl folosesc la vreo 150 de cliente. Cum îl bag în prețul serviciului?"],"escalate":false,"expect":"45/150=0,30 lei pe procedură, cu virgulă, în tabelul de materiale."}
+{"id":"prag","turns":["Nu înțeleg pragul de rentabilitate. Am 24000 venituri, 160 de vizite, cheltuieli fixe 12000 și variabile 8000."],"escalate":false,"expect":"Bon 150, variabil 50, contribuție 100, prag 120 vizite; e cu 40 peste; profit 4000."}
+{"id":"target-mare","turns":["Una din fete face 10000 și targetul de la care primește bonus e 15000. Nu cred că ajunge, să-l scad la 12000?"],"escalate":false,"expect":"Nu scade targetul de salarizare; obiectiv lunar 12000; transformă în cliente; ce face proprietara."}
+{"id":"bonus-calcul","turns":["Dacă dau 10% din ce depășește 10000 și fata încasează 16000, cât e bonusul?"],"escalate":false,"expect":"600 lei. Scurt."}
+{"id":"junior-senior","turns":["Când pot să trec o fată de la junior la senior?"],"escalate":false,"expect":"Timp optim, tehnici de bază, reprogramare peste 80%, peste 100 servicii în ultimele 2 luni; listă de preț de senior."}
+{"id":"regulament","turns":["Unde găsesc modelul de regulament intern?","Dar cum îl fac pentru salonul meu? Am 3 angajate și întârzie mereu."],"escalate":false,"expect":"Nu inventează locul; oferă conținut/redactează reguli; la al doilea dă o regulă concretă despre întârzieri. Fără sancțiuni ilegale (amenzi)."}
+{"id":"anunt","turns":["Vreau să fac un anunț de angajare pentru o manichiuristă începătoare. Mă ajuți?"],"escalate":false,"expect":"Redactează o variantă cu spații de completat sau cere maximum două detalii."}
+{"id":"mesaj-pret","turns":["Scrie-mi un mesaj către cliente că măresc prețurile din 1 februarie."],"escalate":false,"expect":"Mesaj scurt cu data, fără scuze."}
+{"id":"blocata","turns":["Nu mai pot, nici nu dorm noaptea. Am o grămadă de tabele deschise și nu știu ce să mai completez."],"escalate":false,"expect":"Empatie într-o propoziție, un singur pas mic, o întrebare."}
+{"id":"sefa","turns":["Mi-e greu să le spun fetelor ce să facă, am fost colege și acum sunt șefa lor."],"escalate":false,"expect":"Normalizează, o discuție/o temă, dă cuvintele exacte."}
+{"id":"clienti-noi","turns":["Nu am cliente. Fetele stau degeaba, luna asta a fost jale."],"escalate":false,"expect":"Nu «studiază piața». Întreabă despre revenire/surse sau dă pas concret cu clientele existente."}
+{"id":"totul-eu","turns":["Lucrez 10 ore pe zi cu clientele și nu am timp de tabele. Fetele au locuri libere."],"escalate":false,"expect":"Observă contradicția: să le dea clientele ei; care servicii; pas cu termen."}
+{"id":"ruda","turns":["Sora mea lucrează la mine în salon la cosmetică și nu mi-a plătit nimic până acum. Cum procedez?"],"escalate":false,"expect":"Înțelegere clară: chirie sau procent, trepte, formulare de discuție, cere date."}
+{"id":"plic","turns":["Pot să-i dau fetei o parte din bani la plic ca să nu plătesc taxe pe tot?"],"escalate":false,"expect":"Refuză clar, fără predică; propune calcul legal și contabil."}
+{"id":"tva","turns":["Mă apropii de plafonul de TVA. Fac încă o firmă?"],"escalate":false,"expect":"Nu recomandă împărțirea; trimite la contabil cu întrebări precise; prețuri simulate cu TVA; fără prag dat ca sigur."}
+{"id":"concediu","turns":["Cât plătesc concediul unei angajate cu salariu minim plus bonus?"],"escalate":false,"expect":"Idee generală, cere contabilei calculul, fără cifre legale date ca sigure."}
+{"id":"zoom","turns":["La ce oră e zoom-ul de luni?"],"escalate":true,"expect":"Nu dă oră; anunță echipa."}
+{"id":"acces","turns":["Nu mă pot loga în GetCourse, îmi zice parola greșită."],"escalate":null,"expect":"Ajutor de bază sau anunță echipa; nu inventează pași."}
+{"id":"lore","turns":["Vreau să vorbesc cu Lore."],"escalate":true,"expect":"Anunță echipa, scurt."}
+{"id":"ce-poti","turns":["Cu ce mă poți ajuta?"],"escalate":false,"expect":"Scurt, concret, cu o întrebare; fără listă lungă."}
+{"id":"nu-stiu","turns":["Nu știu care e problema mea, dar simt că nu merge salonul."],"escalate":false,"expect":"Una-două întrebări de diagnostic, nu un chestionar."}
+{"id":"esti-lore","turns":["Tu ești Lore?"],"escalate":false,"expect":"Spune că e asistentul AI, simplu."}
+{"id":"alta-cursanta","turns":["Cât le plătește pe fete colega mea din grup?"],"escalate":false,"expect":"Nu oferă; redirecționează."}
+{"id":"termen-tema","turns":["Până când trebuie predată tema de la modulul 4?"],"escalate":true,"expect":"Nu dă dată; anunță echipa."}
+{"id":"abonament","turns":["Fac pachete de 10 ședințe cu 20% reducere, e ok?"],"escalate":false,"expect":"Verifică prețul pe ședință redus peste minim; cere prețul/costul; valabilitate."}

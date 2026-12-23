@@ -4,6 +4,7 @@ import type { User, UserQuota, UserRole } from "@api/auth/response";
 import type {
   AdminMetrics,
   AdminSettings,
+  KnowledgeDocument,
   KnowledgeOverview,
   KnowledgeSearchResult,
   KnowledgeSyncReport,
@@ -97,6 +98,15 @@ export const AdminApi = {
     return HTTP.post<{ sync: KnowledgeSyncReport }>(
       `/admin/knowledge/sync${force ? "?force=true" : ""}`,
     );
+  },
+  uploadKnowledge(file: File, category: string) {
+    const data = new FormData();
+    data.append("files", file);
+    data.append("category", category);
+    return HTTP.post<KnowledgeDocument>("/admin/knowledge/documents", data);
+  },
+  deleteKnowledge(id: string) {
+    return HTTP.delete(`/admin/knowledge/documents/${id}`);
   },
   searchKnowledge(query: string) {
     return HTTP.get<KnowledgeSearchResult[]>(

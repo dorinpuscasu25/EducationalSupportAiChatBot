@@ -27,7 +27,7 @@ func TestAttachmentContentMustMatchExtension(t *testing.T) {
 }
 
 func TestAttachmentsForPromptMarksFileTextAsData(t *testing.T) {
-	out := attachmentsForPrompt([]model.ChatAttachment{
+	out := attachmentsForPrompt("", []model.ChatAttachment{
 		{FileName: "eroare.png", FileType: ".png", ExtractedText: "Error 404"},
 		{FileName: "tema.pdf", FileType: ".pdf", ExtractedText: strings.Repeat("a", 50)},
 	}, 10)

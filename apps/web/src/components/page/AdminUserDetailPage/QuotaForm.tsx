@@ -52,7 +52,7 @@ export const QuotaForm: FC<{
         />
       </div>
 
-      <div className="mt-4 flex items-center gap-3">
+      <div className="mt-4 flex flex-wrap items-center gap-3">
         <form.AppForm>
           <form.SubmitButton loading={pending}>
             Salvează limitele

@@ -64,6 +64,13 @@ fără diacritice, direct în PostgreSQL — fără servicii separate de căutar
 
 ## Echipa academiei: inbox și notificări
 
+Pe telefon, invitația de instalare apare de la prima vizită, inclusiv înainte
+de autentificare. Android folosește dialogul de instalare când browserul îl
+permite; pe iPhone sunt afișați pașii din Safari → Partajează → „Adaugă pe
+ecranul principal”. Opțiunea rămâne disponibilă în **Setări → Aplicația pe
+telefon** după închiderea invitației. Deschide aplicația instalată și activează
+**Setări → Notificări**; pe iPhone/iPad este necesar iOS/iPadOS 16.4 sau mai nou.
+
 Când asistentul nu poate răspunde (sau cursantul apasă „Vorbește cu echipa”),
 conversația intră în **Inbox echipă** (`/support`), vizibil pentru administratori
 și pentru membrii echipei de suport (rol „Echipă”, setat din Admin → Users → utilizator).
@@ -83,6 +90,21 @@ conversația intră în **Inbox echipă** (`/support`), vizibil pentru administr
 
   Fără chei, inboxul funcționează, dar notificările merg doar pe email.
   Notificările necesită HTTPS (localhost e excepție).
+
+### Mesaje vocale, verificare și materiale noi
+
+- **Mesaje vocale:** cursantele înregistrează din chat sau atașează un fișier
+  audio. Textul transcris devine întrebarea. Microfonul cere HTTPS (sau
+  localhost). Modelul se alege cu `TRANSCRIBE_MODEL`.
+- **Dictare:** în Inbox, echipa dictează, asistentul scrie mesajul, iar omul îl
+  verifică și îl trimite.
+- **Verificarea răspunsurilor:** Admin → Setări. Cât este pornită, niciun
+  răspuns AI nu ajunge la cursantă fără aprobarea echipei.
+- **Răspunsuri aprobate:** „Salvează ca răspuns aprobat” din Inbox adaugă
+  întrebarea și răspunsul în baza de cunoștințe, cu prioritate.
+- **Materiale noi:** Admin → Documente acceptă documente și audio până la 25 MB.
+  Rămân numai în baza de date: sincronizarea folderului și importul unui pachet
+  nu le șterg, iar exportul pachetului nu le conține (fac parte din backupul bazei).
 
 ## Dezvoltare
 

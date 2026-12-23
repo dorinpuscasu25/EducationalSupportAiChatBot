@@ -1,25 +1,34 @@
 import { useEffect, useRef, useState, type FC, type ReactNode } from "react";
 import {
   LuArrowLeft,
+  LuBookmarkPlus,
   LuHeadset,
   LuLogIn,
   LuLogOut,
+  LuMic,
   LuSearch,
   LuSend,
 } from "react-icons/lu";
 import { twJoin } from "tailwind-merge";
 import type {
+  Dictation,
   InboxFilter,
   InboxItem,
   InboxSummary,
   SupportConversation,
 } from "@api/support/response";
-import type { MessageRole } from "@api/chats/response";
+import type {
+  ChatMessage,
+  EscalationReason,
+  MessageRole,
+} from "@api/chats/response";
 import { Button } from "@components/core/Button";
 import { Control } from "@components/core/Control";
 import { Alert } from "@components/display/Alert";
 import { Badge } from "@components/display/Badge";
 import { MessageItem } from "@components/display/Chat";
+import { RecordingBar } from "@components/display/Recorder";
+import { useRecorder } from "@hooks/recorder.hook";
 import { formatDateTime } from "@utils/format";
 
 const FILTERS: { key: InboxFilter; label: string }[] = [
@@ -35,6 +44,7 @@ const studentName = (s: { first_name: string; last_name: string }) =>
 const AUTHOR: Record<MessageRole, string> = {
   user: "Cursant",
   assistant: "AI",
+  draft: "De verificat",
   agent: "Echipa",
   system: "",
 };
@@ -42,11 +52,14 @@ const AUTHOR: Record<MessageRole, string> = {
 /** Who is answering this conversation, in a word or two. */
 const StatusBadge: FC<{
   status: string;
+  reason?: EscalationReason;
   agentName?: string;
   mine: boolean;
-}> = ({ status, agentName, mine }) =>
+}> = ({ status, reason, agentName, mine }) =>
   status === "waiting" ? (
-    <Badge variant="pill">Așteaptă echipa</Badge>
+    <Badge variant="pill">
+      {reason === "review" ? "De verificat" : "Așteaptă echipa"}
+    </Badge>
   ) : status === "human" ? (
     <Badge variant="outline">{mine ? "Tu" : agentName || "Echipa"}</Badge>
   ) : (
@@ -74,6 +87,13 @@ type Props = {
   onLeave: () => void;
   /** Resolves once the message is saved; the composer then clears. */
   onSend: (content: string) => Promise<unknown>;
+  /** Send a draft answer, as edited, to the student. */
+  onApprove: (messageId: string, content: string) => Promise<unknown>;
+  approvePending?: boolean;
+  /** Turn a recording into a message; rejects with a readable message. */
+  onDictate: (recording: File) => Promise<Dictation>;
+  /** Teach the assistant this answer for similar questions. */
+  onSaveAnswer: (question: string, answer: string) => Promise<unknown>;
   joinPending?: boolean;
   leavePending?: boolean;
   sendPending?: boolean;
@@ -85,10 +105,10 @@ type Props = {
 export const SupportInboxPage: FC<Props> = (props) => {
   const { selectedId } = props;
   return (
-    <div className="bg-background/40 text-primary flex h-dvh">
+    <div className="bg-background/40 text-primary flex h-full min-h-0 min-w-0 overflow-hidden">
       <aside
         className={twJoin(
-          "border-border bg-pop/20 w-full flex-col border-r md:flex md:w-96 md:shrink-0",
+          "border-border bg-pop/20 min-h-0 w-full min-w-0 flex-col border-r md:flex md:w-96 md:shrink-0",
           selectedId ? "hidden" : "flex",
         )}
       >
@@ -96,12 +116,12 @@ export const SupportInboxPage: FC<Props> = (props) => {
       </aside>
       <main
         className={twJoin(
-          "min-w-0 flex-1 flex-col",
+          "min-h-0 min-w-0 flex-1 flex-col",
           selectedId ? "flex" : "hidden md:flex",
         )}
       >
         {selectedId ? (
-          <ConversationPane {...props} />
+          <ConversationPane key={selectedId} {...props} />
         ) : (
           <div className="flex flex-1 flex-col items-center justify-center gap-6 p-8 text-center">
             <LuHeadset className="text-muted size-10" />
@@ -139,8 +159,8 @@ const InboxList: FC<Props> = ({
   onSelect,
 }) => (
   <>
-    <div className="border-border border-b px-4 py-4">
-      <div className="mb-3 flex items-center justify-between gap-2">
+    <div className="border-border shrink-0 border-b px-4 py-4">
+      <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
         <h1 className="flex items-center gap-2 font-semibold">
           <LuHeadset className="size-4" /> Inbox echipă
         </h1>
@@ -161,7 +181,7 @@ const InboxList: FC<Props> = ({
               aria-selected={filter === key}
               onClick={() => onFilter(key)}
               className={twJoin(
-                "rounded-lg px-2.5 py-1.5 text-xs transition-colors",
+                "min-h-11 rounded-lg px-3 py-2 text-xs transition-colors",
                 filter === key
                   ? "bg-pop/70 text-primary"
                   : "text-muted hover:bg-pop/40",
@@ -184,7 +204,7 @@ const InboxList: FC<Props> = ({
         />
       </label>
     </div>
-    <div className="flex-1 overflow-y-auto">
+    <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
       {itemsError ? (
         <Alert className="m-4">{itemsError}</Alert>
       ) : itemsLoading && !items ? (
@@ -213,6 +233,7 @@ const InboxList: FC<Props> = ({
                   </span>
                   <StatusBadge
                     status={item.status}
+                    reason={item.escalation_reason}
                     agentName={item.agent_name}
                     mine={item.mine}
                   />
@@ -231,7 +252,7 @@ const InboxList: FC<Props> = ({
                   {item.status === "waiting" && item.escalated_at
                     ? `Cerere ${formatDateTime(item.escalated_at)}${
                         item.escalation_reason === "assistant"
-                          ? " · AI nu a știut"
+                          ? " · asistentul a cerut ajutor"
                           : ""
                       }`
                     : formatDateTime(item.updated_at)}
@@ -245,6 +266,222 @@ const InboxList: FC<Props> = ({
   </>
 );
 
+/**
+ * A text box whose text can also be dictated: the recording comes back as a
+ * written message the team member checks before anything is sent.
+ */
+const Composer: FC<{
+  label: string;
+  placeholder?: string;
+  rows: number;
+  value: string;
+  onChange: (value: string) => void;
+  onSubmit?: () => void;
+  onDictate: Props["onDictate"];
+  children?: ReactNode;
+}> = ({
+  label,
+  placeholder,
+  rows,
+  value,
+  onChange,
+  onSubmit,
+  onDictate,
+  children,
+}) => {
+  const [pending, setPending] = useState(false);
+  const [error, setError] = useState<string>();
+  const [dictated, setDictated] = useState<Dictation>();
+  const recorder = useRecorder((recording) => {
+    setPending(true);
+    setError(undefined);
+    onDictate(recording)
+      .then(
+        (result) => {
+          setDictated(result);
+          onChange(result.draft);
+        },
+        (reason: Error) => setError(reason.message),
+      )
+      .finally(() => setPending(false));
+  });
+  const problem = error ?? recorder.error;
+
+  if (recorder.state === "recording") {
+    return (
+      <RecordingBar recorder={recorder} finishLabel="Gata, scrie mesajul" />
+    );
+  }
+  return (
+    <div>
+      <div className="flex items-end gap-2">
+        <Control.Textarea
+          variant="compact"
+          rows={dictated ? Math.max(rows, 5) : rows}
+          aria-label={label}
+          placeholder={pending ? "Scriu mesajul din dictare…" : placeholder}
+          value={value}
+          disabled={pending}
+          onChange={(event) => {
+            onChange(event.target.value);
+            if (!event.target.value) setDictated(undefined);
+          }}
+          onKeyDown={(event) => {
+            if (!onSubmit || event.key !== "Enter" || event.shiftKey) return;
+            event.preventDefault();
+            onSubmit();
+          }}
+        />
+        <Button
+          size="icon"
+          className="shrink-0 p-2"
+          // Disabled while tapped: the tap effect would keep it dimmed.
+          animate={false}
+          aria-label={`Dictează: ${label}`}
+          title="Dictează, iar asistentul scrie mesajul"
+          loading={pending}
+          disabled={recorder.state !== "idle"}
+          onClick={recorder.start}
+        >
+          {!pending && <LuMic className="size-5" />}
+        </Button>
+        {children}
+      </div>
+      {problem && <Alert className="mt-2">{problem}</Alert>}
+      {dictated && value === dictated.draft && (
+        <p role="status" className="text-muted mt-2 text-xs">
+          Am scris mesajul din dictarea ta. Verifică-l înainte să îl trimiți.{" "}
+          {dictated.transcript !== dictated.draft && (
+            <button
+              type="button"
+              className="hover:text-primary min-h-6 underline"
+              onClick={() => onChange(dictated.transcript)}
+            >
+              Pune exact ce am spus
+            </button>
+          )}
+        </p>
+      )}
+    </div>
+  );
+};
+
+/** An answer waiting for approval: change it if needed, then send it. */
+const DraftReview: FC<
+  Pick<Props, "onApprove" | "approvePending" | "onDictate"> & {
+    message: ChatMessage;
+  }
+> = ({ message, onApprove, approvePending, onDictate }) => {
+  const [text, setText] = useState(message.content);
+  return (
+    <div className="border-border bg-pop/30 mt-2 rounded-xl border p-3">
+      <Composer
+        label="Răspunsul de verificat"
+        rows={8}
+        value={text}
+        onChange={setText}
+        onDictate={onDictate}
+      />
+      <Button
+        className="mt-3 w-full gap-2 sm:w-auto"
+        loading={approvePending}
+        disabled={!text.trim()}
+        onClick={() => {
+          onApprove(message.id, text.trim()).catch(() => undefined);
+        }}
+      >
+        <LuSend className="size-4" /> Aprobă și trimite
+      </Button>
+    </div>
+  );
+};
+
+/** Keeps a good answer for similar questions, after the names are removed. */
+const SaveAnswer: FC<{
+  question: string;
+  answer: string;
+  onSave: Props["onSaveAnswer"];
+}> = ({ question, answer, onSave }) => {
+  const [state, setState] = useState<"closed" | "open" | "saving" | "saved">(
+    "closed",
+  );
+  const [error, setError] = useState<string>();
+  const [q, setQ] = useState(question);
+  const [a, setA] = useState(answer);
+  if (state === "saved") {
+    return (
+      <p role="status" className="text-muted mt-1 text-xs">
+        Salvat. Asistentul îl folosește de acum.
+      </p>
+    );
+  }
+  if (state === "closed") {
+    return (
+      <button
+        type="button"
+        onClick={() => setState("open")}
+        className="text-muted hover:text-primary mt-1 flex min-h-11 items-center gap-1.5 text-xs"
+      >
+        <LuBookmarkPlus className="size-4" /> Salvează ca răspuns aprobat
+      </button>
+    );
+  }
+  return (
+    <div className="border-border bg-pop/30 mt-2 space-y-3 rounded-xl border p-3">
+      <p className="text-soft text-xs leading-5">
+        Asistentul va folosi textul pentru toate cursantele. Scoate numele,
+        salonul și orice date personale.
+      </p>
+      <Control.Label label="Întrebarea">
+        <Control.Textarea
+          variant="compact"
+          rows={2}
+          value={q}
+          onChange={(event) => setQ(event.target.value)}
+        />
+      </Control.Label>
+      <Control.Label label="Răspunsul">
+        <Control.Textarea
+          variant="compact"
+          rows={5}
+          value={a}
+          onChange={(event) => setA(event.target.value)}
+        />
+      </Control.Label>
+      {error && <Alert>{error}</Alert>}
+      <div className="flex flex-wrap gap-2">
+        <Button
+          loading={state === "saving"}
+          disabled={!q.trim() || !a.trim()}
+          onClick={() => {
+            setState("saving");
+            setError(undefined);
+            onSave(q.trim(), a.trim()).then(
+              () => setState("saved"),
+              (reason: Error) => {
+                setError(reason.message);
+                setState("open");
+              },
+            );
+          }}
+        >
+          Salvează
+        </Button>
+        <Button variant="ghost" onClick={() => setState("closed")}>
+          Renunță
+        </Button>
+      </div>
+    </div>
+  );
+};
+
+/** The student's last question before the message at `index`. */
+const questionBefore = (messages: ChatMessage[], index: number) =>
+  messages
+    .slice(0, index)
+    .reverse()
+    .find((message) => message.role === "user")?.content ?? "";
+
 const ConversationPane: FC<Props> = ({
   conversation,
   conversationLoading,
@@ -254,6 +491,10 @@ const ConversationPane: FC<Props> = ({
   onJoin,
   onLeave,
   onSend,
+  onApprove,
+  approvePending,
+  onDictate,
+  onSaveAnswer,
   joinPending,
   leavePending,
   sendPending,
@@ -279,7 +520,7 @@ const ConversationPane: FC<Props> = ({
   const header = (
     <button
       onClick={() => onSelect(undefined)}
-      className="text-muted hover:text-primary flex items-center gap-1 text-sm md:hidden"
+      className="text-muted hover:text-primary flex min-h-11 items-center gap-1 text-sm md:hidden"
     >
       <LuArrowLeft className="size-4" /> Inbox
     </button>
@@ -305,27 +546,32 @@ const ConversationPane: FC<Props> = ({
   }
 
   const { status, mine, student } = conversation;
+  const messages = conversation.messages ?? [];
+  const hasDrafts = messages.some((message) => message.role === "draft");
   return (
     <>
-      <div className="border-border flex flex-wrap items-start justify-between gap-3 border-b px-6 py-4">
-        <div className="min-w-0">
+      <div className="border-border flex shrink-0 flex-col gap-3 border-b px-4 py-3 sm:flex-row sm:flex-wrap sm:items-start sm:justify-between sm:px-6 sm:py-4">
+        <div className="flex min-w-0 items-start gap-3">
           {header}
-          <h2 className="truncate font-semibold">{studentName(student)}</h2>
-          <p className="text-muted truncate text-xs">
-            {student.email} · {conversation.title || "Conversație"}
-          </p>
-          <div className="mt-1.5">
-            <StatusBadge
-              status={status ?? "ai"}
-              agentName={conversation.agent_name}
-              mine={mine}
-            />
+          <div className="min-w-0">
+            <h2 className="truncate font-semibold">{studentName(student)}</h2>
+            <p className="text-muted hidden truncate text-xs sm:block">
+              {student.email} · {conversation.title || "Conversație"}
+            </p>
+            <div className="mt-1.5">
+              <StatusBadge
+                status={status ?? "ai"}
+                reason={conversation.escalation_reason}
+                agentName={conversation.agent_name}
+                mine={mine}
+              />
+            </div>
           </div>
         </div>
-        <div className="flex shrink-0 gap-2">
+        <div className="flex w-full flex-wrap gap-2 sm:w-auto">
           {!(status === "human" && mine) && (
             <Button
-              className="h-9 gap-2 px-3 text-sm"
+              className="min-h-11 flex-1 gap-2 px-3 text-sm sm:flex-none"
               loading={joinPending}
               onClick={onJoin}
             >
@@ -335,9 +581,9 @@ const ConversationPane: FC<Props> = ({
                 : "Intră în conversație"}
             </Button>
           )}
-          {(mine || status === "waiting") && (
+          {(mine || (status === "waiting" && !hasDrafts)) && (
             <Button
-              className="h-9 gap-2 px-3 text-sm"
+              className="min-h-11 flex-1 gap-2 px-3 text-sm sm:flex-none"
               loading={leavePending}
               onClick={onLeave}
             >
@@ -348,9 +594,9 @@ const ConversationPane: FC<Props> = ({
         </div>
       </div>
 
-      <div className="flex-1 overflow-y-auto px-6 py-6">
+      <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-3 py-4 sm:px-6 sm:py-6">
         <div className="mx-auto flex w-full max-w-4xl flex-col gap-6">
-          {(conversation.messages ?? []).map((message) => (
+          {messages.map((message, index) => (
             <div key={message.id}>
               {message.role !== "system" && (
                 <div
@@ -372,44 +618,57 @@ const ConversationPane: FC<Props> = ({
                 readOnly
                 loadAttachment={loadAttachment}
               />
+              {message.role === "draft" && (
+                <DraftReview
+                  message={message}
+                  onApprove={onApprove}
+                  approvePending={approvePending}
+                  onDictate={onDictate}
+                />
+              )}
+              {(message.role === "agent" || message.role === "assistant") &&
+                message.content && (
+                  <SaveAnswer
+                    question={questionBefore(messages, index)}
+                    answer={message.content}
+                    onSave={onSaveAnswer}
+                  />
+                )}
             </div>
           ))}
           <div ref={bottomRef} />
         </div>
       </div>
 
-      <div className="border-border border-t px-6 py-4">
+      <div className="border-border shrink-0 border-t px-3 py-3 sm:px-6 sm:py-4">
         <div className="mx-auto max-w-4xl">
           <Alert className="mb-3">{actionError}</Alert>
-          <div className="flex items-end gap-2">
-            <Control.Textarea
-              variant="compact"
-              rows={2}
-              aria-label="Mesaj către cursant"
-              placeholder={`Scrie-i lui ${student.first_name || "cursant"}…`}
-              value={draft}
-              onChange={(event) => setDraft(event.target.value)}
-              onKeyDown={(event) => {
-                if (event.key === "Enter" && !event.shiftKey) {
-                  event.preventDefault();
-                  send();
-                }
-              }}
-            />
+          <Composer
+            label="Mesaj către cursant"
+            placeholder={`Scrie-i lui ${student.first_name || "cursant"}…`}
+            rows={2}
+            value={draft}
+            onChange={setDraft}
+            onSubmit={send}
+            onDictate={onDictate}
+          >
             <Button
-              className="h-10 shrink-0 gap-2 px-3"
+              aria-label="Trimite mesajul către cursant"
+              className="min-h-11 shrink-0 gap-2 px-3"
               loading={sendPending}
               disabled={!draft.trim()}
               onClick={send}
             >
               <LuSend className="size-4" />
-              Trimite
+              <span className="hidden sm:inline">Trimite</span>
             </Button>
-          </div>
-          <p className="text-muted mt-2 text-[11px]">
+          </Composer>
+          <p className="text-muted mt-2 hidden text-[11px] sm:block">
             {mine
               ? "Cursantul vede mesajele tale cu numele tău. Cât timp ești în conversație, asistentul AI nu răspunde."
-              : "Când trimiți un mesaj intri automat în conversație, iar asistentul AI se oprește până ieși."}
+              : hasDrafts
+                ? "Dacă trimiți mesajul tău de aici, el înlocuiește răspunsul de verificat, iar tu intri în conversație."
+                : "Când trimiți un mesaj intri automat în conversație, iar asistentul AI se oprește până ieși."}
           </p>
         </div>
       </div>

@@ -234,7 +234,9 @@ def build_release(corpus,decisions,output,transcripts=None,qa=None,embed=False):
     documents=read_jsonl(corpus)
     if transcripts:documents+=media_documents(transcripts)
     reviews={r['source_id']:r for r in read_jsonl(decisions)}
-    if qa:documents+=read_jsonl(qa)
+    for source in ([qa] if isinstance(qa,(str,Path)) else qa or []):
+        if not Path(source).exists():raise ValueError(f'Missing Q&A file: {source}')
+        documents+=read_jsonl(source)
     release_docs=[];exclusions=[]
     for document in documents:
         blocks=doc_blocks(document)
@@ -295,7 +297,7 @@ def build_release(corpus,decisions,output,transcripts=None,qa=None,embed=False):
 def main():
     p=argparse.ArgumentParser(description=__doc__);sub=p.add_subparsers(dest='command',required=True)
     r=sub.add_parser('review');r.add_argument('--corpus',type=Path,default=Path('knowledge/work/corpus/documents.jsonl'));r.add_argument('--output',type=Path,default=Path('knowledge/work/review'));r.add_argument('--workers',type=int,default=3)
-    b=sub.add_parser('build');b.add_argument('--corpus',type=Path,default=Path('knowledge/work/corpus/documents.jsonl'));b.add_argument('--decisions',type=Path,default=Path('knowledge/work/review/decisions.jsonl'));b.add_argument('--output',type=Path,default=Path('knowledge/work/releases/current'));b.add_argument('--transcripts',type=Path);b.add_argument('--qa',type=Path);b.add_argument('--embed',action='store_true')
+    b=sub.add_parser('build');b.add_argument('--corpus',type=Path,default=Path('knowledge/work/corpus/documents.jsonl'));b.add_argument('--decisions',type=Path,default=Path('knowledge/work/review/decisions.jsonl'));b.add_argument('--output',type=Path,default=Path('knowledge/work/releases/current'));b.add_argument('--transcripts',type=Path);b.add_argument('--qa',type=Path,action='append',help='Approved Q&A documents; repeat for several files');b.add_argument('--embed',action='store_true')
     a=p.parse_args()
     try:
         if a.command=='review':return run_review(a.corpus,a.output,a.workers)

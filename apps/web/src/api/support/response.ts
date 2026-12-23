@@ -1,4 +1,9 @@
-import type { Chat, ChatStatus, MessageRole } from "@api/chats/response";
+import type {
+  Chat,
+  ChatStatus,
+  EscalationReason,
+  MessageRole,
+} from "@api/chats/response";
 
 export type InboxFilter = "waiting" | "mine" | "active" | "all";
 
@@ -18,8 +23,7 @@ export type InboxItem = {
   /** The caller is the team member in this conversation. */
   mine: boolean;
   escalated_at?: string;
-  /** "student" asked for the team; "assistant" could not answer. */
-  escalation_reason?: "student" | "assistant";
+  escalation_reason?: EscalationReason;
   updated_at: string;
   student: InboxStudent;
   last_message?: {
@@ -36,5 +40,7 @@ export type InboxSummary = { waiting: number; mine: number };
 export type SupportConversation = Chat & {
   mine: boolean;
   student: InboxStudent;
-  escalation_reason?: "student" | "assistant";
 };
+
+/** What a team member said, and the message written from it. */
+export type Dictation = { transcript: string; draft: string };

@@ -13,7 +13,7 @@ const VARIANT = {
 type Variant = keyof typeof VARIANT;
 
 const BASE =
-  "w-full border text-primary outline-0 placeholder:text-muted disabled:cursor-not-allowed disabled:opacity-50 file:border-0 file:bg-transparent file:text-primary";
+  "min-w-0 w-full border text-primary outline-0 placeholder:text-muted disabled:cursor-not-allowed disabled:opacity-50 file:border-0 file:bg-transparent file:text-primary";
 
 export const controlStyle = (variant: Variant = "default") =>
   twMerge(BASE, VARIANT[variant]);

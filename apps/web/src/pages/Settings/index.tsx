@@ -18,6 +18,7 @@ import { errorMessage } from "@utils/errors";
 import { Card } from "@components/display/Card";
 import { PushNotice } from "@components/display/PushNotice";
 import { usePushNotifications } from "@hooks/push.hook";
+import { InstallApp } from "@components/display/InstallApp";
 
 export const SettingsPageContainer = () => {
   const navigate = useNavigate();
@@ -63,6 +64,9 @@ export const SettingsPageContainer = () => {
         confirmPending={confirmEmail.isPending}
         error={emailError}
       />
+      <Card theme="subtle" spacing="lg" title="Aplicația pe telefon">
+        <InstallApp />
+      </Card>
       <Card theme="subtle" spacing="lg" title="Notificări">
         <PushNotice
           state={push.state}
@@ -70,6 +74,9 @@ export const SettingsPageContainer = () => {
           error={push.error}
           onEnable={push.enable}
           onDisable={push.disable}
+          onRepair={push.repair}
+          onTestLocal={push.testLocal}
+          notice={push.notice}
         />
       </Card>
       <ChangePasswordCard

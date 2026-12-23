@@ -31,6 +31,12 @@ func LimitUploads() gin.HandlerFunc {
 		if chat {
 			limit = int64(service.MaxAttachments)*service.MaxAttachmentBytes + (2 << 20)
 		}
+		// One file each: a dictated answer, a course material.
+		dictation := strings.HasPrefix(path, "/api/support/chats/") && strings.HasSuffix(path, "/dictate")
+		material := path == "/api/admin/knowledge/documents"
+		if dictation || material {
+			limit = service.MaxKnowledgeUploadBytes + (2 << 20)
+		}
 		c.Request.Body = http.MaxBytesReader(c.Writer, c.Request.Body, limit)
 		if !strings.HasPrefix(c.ContentType(), "multipart/form-data") {
 			c.Next()
@@ -56,6 +62,7 @@ func LimitUploads() gin.HandlerFunc {
 						return
 					}
 				case chat && count <= service.MaxAttachments:
+				case (dictation || material) && count == 1:
 				default:
 					c.AbortWithStatusJSON(400, gin.H{"error": "Prea multe fișiere sau încărcare nepermisă aici."})
 					return

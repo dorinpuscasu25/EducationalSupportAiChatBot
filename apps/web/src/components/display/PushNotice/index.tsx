@@ -9,12 +9,17 @@ type Props = {
   error?: string | null;
   onEnable?: () => void;
   onDisable?: () => void;
+  onRepair?: () => void;
+  onTestLocal?: () => void;
+  notice?: string | null;
   /** Shorter copy, for a banner inside a conversation. */
   compact?: boolean;
 };
 
 const COPY: Record<PushState, string> = {
-  on: "Notificările sunt active pe acest dispozitiv.",
+  on: "Notificările sunt permise și telefonul este înregistrat pe server.",
+  "sync-error":
+    "Nu am putut confirma înregistrarea telefonului pe server. Încearcă repararea notificărilor.",
   off: "Primește o notificare pe acest dispozitiv când echipa academiei îți scrie.",
   denied:
     "Notificările sunt blocate pentru acest site. Le poți permite din setările browserului (iconița de lângă adresă).",
@@ -30,13 +35,16 @@ export const PushNotice: FC<Props> = ({
   error,
   onEnable,
   onDisable,
+  onRepair,
+  onTestLocal,
+  notice,
   compact,
 }) => {
   if (!state || (compact && (state === "on" || state === "unsupported"))) {
     return null;
   }
   return (
-    <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+    <div className="flex min-w-0 flex-col gap-3">
       <div className="text-soft flex items-start gap-2 text-sm">
         {state === "on" ? (
           <LuBell className="mt-0.5 size-4 shrink-0" />
@@ -46,13 +54,31 @@ export const PushNotice: FC<Props> = ({
         <div>
           <p>{COPY[state]}</p>
           {error && <p className="text-highlight mt-1 text-xs">{error}</p>}
+          {notice && (
+            <p role="status" className="text-soft mt-2 text-xs">
+              {notice}
+            </p>
+          )}
         </div>
       </div>
-      {state === "off" && onEnable && (
-        <Button className="shrink-0" loading={busy} onClick={onEnable}>
-          Activează notificările
-        </Button>
-      )}
+      <div className="flex flex-wrap gap-2">
+        {(state === "on" || state === "sync-error") && onTestLocal && (
+          <Button className="text-sm" loading={busy} onClick={onTestLocal}>
+            Testează afișarea
+          </Button>
+        )}
+        {(state === "on" || state === "sync-error" || state === "off") &&
+          onRepair && (
+            <Button className="text-sm" loading={busy} onClick={onRepair}>
+              Repară notificările
+            </Button>
+          )}
+        {state === "off" && onEnable && (
+          <Button className="shrink-0" loading={busy} onClick={onEnable}>
+            Activează notificările
+          </Button>
+        )}
+      </div>
       {state === "on" && onDisable && (
         <Button className="shrink-0" loading={busy} onClick={onDisable}>
           Dezactivează

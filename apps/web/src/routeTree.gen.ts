@@ -18,6 +18,7 @@ import { Route as AuthRouteRouteImport } from './routes/_auth/route'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as AuthSupportRouteImport } from './routes/_auth/support'
 import { Route as AuthSettingsRouteImport } from './routes/_auth/settings'
+import { Route as AuthGuideRouteImport } from './routes/_auth/guide'
 import { Route as AuthAdminRouteRouteImport } from './routes/_auth/admin/route'
 import { Route as AuthAppRouteRouteImport } from './routes/_auth/_app/route'
 import { Route as AuthAdminIndexRouteImport } from './routes/_auth/admin/index'
@@ -71,6 +72,11 @@ const AuthSupportRoute = AuthSupportRouteImport.update({
 const AuthSettingsRoute = AuthSettingsRouteImport.update({
   id: '/settings',
   path: '/settings',
+  getParentRoute: () => AuthRouteRoute,
+} as any)
+const AuthGuideRoute = AuthGuideRouteImport.update({
+  id: '/guide',
+  path: '/guide',
   getParentRoute: () => AuthRouteRoute,
 } as any)
 const AuthAdminRouteRoute = AuthAdminRouteRouteImport.update({
@@ -132,6 +138,7 @@ export interface FileRoutesByFullPath {
   '/reset': typeof ResetRoute
   '/verify': typeof VerifyRoute
   '/admin': typeof AuthAdminRouteRouteWithChildren
+  '/guide': typeof AuthGuideRoute
   '/settings': typeof AuthSettingsRoute
   '/support': typeof AuthSupportRoute
   '/sessions': typeof AuthAppSessionsRouteRouteWithChildren
@@ -150,6 +157,7 @@ export interface FileRoutesByTo {
   '/register': typeof RegisterRoute
   '/reset': typeof ResetRoute
   '/verify': typeof VerifyRoute
+  '/guide': typeof AuthGuideRoute
   '/settings': typeof AuthSettingsRoute
   '/support': typeof AuthSupportRoute
   '/admin/knowledge': typeof AuthAdminKnowledgeRoute
@@ -171,6 +179,7 @@ export interface FileRoutesById {
   '/verify': typeof VerifyRoute
   '/_auth/_app': typeof AuthAppRouteRouteWithChildren
   '/_auth/admin': typeof AuthAdminRouteRouteWithChildren
+  '/_auth/guide': typeof AuthGuideRoute
   '/_auth/settings': typeof AuthSettingsRoute
   '/_auth/support': typeof AuthSupportRoute
   '/_auth/_app/sessions': typeof AuthAppSessionsRouteRouteWithChildren
@@ -192,6 +201,7 @@ export interface FileRouteTypes {
     | '/reset'
     | '/verify'
     | '/admin'
+    | '/guide'
     | '/settings'
     | '/support'
     | '/sessions'
@@ -210,6 +220,7 @@ export interface FileRouteTypes {
     | '/register'
     | '/reset'
     | '/verify'
+    | '/guide'
     | '/settings'
     | '/support'
     | '/admin/knowledge'
@@ -230,6 +241,7 @@ export interface FileRouteTypes {
     | '/verify'
     | '/_auth/_app'
     | '/_auth/admin'
+    | '/_auth/guide'
     | '/_auth/settings'
     | '/_auth/support'
     | '/_auth/_app/sessions'
@@ -315,6 +327,13 @@ declare module '@tanstack/react-router' {
       path: '/settings'
       fullPath: '/settings'
       preLoaderRoute: typeof AuthSettingsRouteImport
+      parentRoute: typeof AuthRouteRoute
+    }
+    '/_auth/guide': {
+      id: '/_auth/guide'
+      path: '/guide'
+      fullPath: '/guide'
+      preLoaderRoute: typeof AuthGuideRouteImport
       parentRoute: typeof AuthRouteRoute
     }
     '/_auth/admin': {
@@ -439,6 +458,7 @@ const AuthAdminRouteRouteWithChildren = AuthAdminRouteRoute._addFileChildren(
 interface AuthRouteRouteChildren {
   AuthAppRouteRoute: typeof AuthAppRouteRouteWithChildren
   AuthAdminRouteRoute: typeof AuthAdminRouteRouteWithChildren
+  AuthGuideRoute: typeof AuthGuideRoute
   AuthSettingsRoute: typeof AuthSettingsRoute
   AuthSupportRoute: typeof AuthSupportRoute
 }
@@ -446,6 +466,7 @@ interface AuthRouteRouteChildren {
 const AuthRouteRouteChildren: AuthRouteRouteChildren = {
   AuthAppRouteRoute: AuthAppRouteRouteWithChildren,
   AuthAdminRouteRoute: AuthAdminRouteRouteWithChildren,
+  AuthGuideRoute: AuthGuideRoute,
   AuthSettingsRoute: AuthSettingsRoute,
   AuthSupportRoute: AuthSupportRoute,
 }

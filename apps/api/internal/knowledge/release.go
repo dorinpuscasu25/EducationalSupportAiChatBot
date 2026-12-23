@@ -232,10 +232,10 @@ func ImportRelease(ctx context.Context, db *gorm.DB, release *Release, options R
 		if err := tx.Exec(`LOCK TABLE knowledge_documents, knowledge_chunks IN EXCLUSIVE MODE`).Error; err != nil {
 			return err
 		}
-		if err := tx.Exec(`DELETE FROM knowledge_chunks`).Error; err != nil {
+		if err := tx.Exec(`DELETE FROM knowledge_chunks WHERE document_id NOT IN (SELECT id FROM knowledge_documents WHERE path LIKE ?)`, UploadPrefix+"%").Error; err != nil {
 			return err
 		}
-		if err := tx.Exec(`DELETE FROM knowledge_documents`).Error; err != nil {
+		if err := tx.Exec(`DELETE FROM knowledge_documents WHERE path NOT LIKE ?`, UploadPrefix+"%").Error; err != nil {
 			return err
 		}
 		now := time.Now().UTC()
@@ -308,7 +308,7 @@ func ExportRelease(ctx context.Context, db *gorm.DB, embeddingModel string, dime
 			return err
 		}
 		var documents []model.KnowledgeDocument
-		if err := tx.Order("path ASC").Find(&documents).Error; err != nil {
+		if err := tx.Where("path NOT LIKE ?", UploadPrefix+"%").Order("path ASC").Find(&documents).Error; err != nil {
 			return err
 		}
 		for _, row := range documents {

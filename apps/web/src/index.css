@@ -38,6 +38,15 @@ body {
   background-color: var(--background);
   font-family: Inter, sans-serif;
 }
+
+/* Installed iPhone apps draw beneath the status bar and home indicator.
+   Keep all navigation and scroll containers inside the usable screen. */
+.app-viewport {
+  height: 100dvh;
+  overflow: hidden;
+  padding: env(safe-area-inset-top, 0px) env(safe-area-inset-right, 0px)
+    env(safe-area-inset-bottom, 0px) env(safe-area-inset-left, 0px);
+}
 /* Keyboard focus must stay visible, but a near-white ring reads as an error
    state on this dark surface. Thin and dim is enough. */
 :focus-visible {
@@ -135,5 +144,88 @@ img {
   }
   50% {
     background-position: 0% 0;
+  }
+}
+
+/* A modal menu on phones; the desktop navigation remains beside the page. */
+.admin-drawer {
+  position: fixed;
+  inset: 0 auto 0 0;
+  margin: 0;
+  width: min(21rem, 90vw);
+  max-width: none;
+  height: 100dvh;
+  max-height: none;
+  padding: env(safe-area-inset-top, 0px) 0 env(safe-area-inset-bottom, 0px)
+    env(safe-area-inset-left, 0px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+@media (max-width: 767px) {
+  /* The same rows and controls become labelled cards without duplicating UI. */
+  .responsive-table,
+  .responsive-table tbody {
+    display: block;
+    width: 100%;
+  }
+  .responsive-table thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  .responsive-table tbody > tr {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.75rem;
+    padding: 1rem;
+  }
+  .responsive-table td {
+    display: flex;
+    min-width: 0;
+    max-width: 100%;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.25rem;
+    padding: 0;
+    overflow-wrap: anywhere;
+    white-space: normal;
+  }
+  .responsive-table td:first-child,
+  .responsive-table td[colspan] {
+    display: block;
+    grid-column: 1 / -1;
+  }
+  .responsive-table td[data-label="Acțiuni"] {
+    grid-column: 1 / -1;
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    border-top: 1px solid var(--border);
+    padding-top: 0.75rem;
+  }
+  .responsive-table td > * {
+    min-width: 0;
+  }
+  .responsive-table td[data-label]::before {
+    content: attr(data-label);
+    flex-shrink: 0;
+    color: var(--muted);
+    font-size: 0.75rem;
+    line-height: 1.5rem;
+  }
+}
+
+@media (pointer: coarse) {
+  button,
+  [role="tab"],
+  input:not([type="checkbox"]):not([type="radio"]):not([type="file"]),
+  select {
+    min-height: 44px;
+  }
+  button {
+    touch-action: manipulation;
   }
 }

@@ -7,6 +7,12 @@ Conține numai documente, fragmente, metadate și vectori. Nu copia `.env`,
 Pe server păstrează cheia API și configurația proprie în `.env`.
 Modelul embeddings trebuie să fie `text-embedding-3-small`, dimensiunea 1536.
 
+Verifică în `.env` pe server (vezi `.env.example`): `CHAT_LLM_MODEL`,
+`CHAT_REASONING_EFFORT=low`, `CHAT_VISION=true`, `TRANSCRIBE_MODEL=gpt-transcribe`.
+Microfonul funcționează numai prin HTTPS. Dacă în fața aplicației este alt proxy,
+trebuie să accepte cereri de cel puțin 55 MB și răspunsuri de până la 5 minute,
+fără buffering pentru `text/event-stream` și fără `Permissions-Policy: microphone=()`.
+
 1. Transferă codul actualizat și pachetul `release.json` plus `release.sha256`.
 2. Verifică pachetul: `shasum -a 256 -c release.sha256`.
 3. Construiește aplicația:
@@ -27,7 +33,8 @@ Modelul embeddings trebuie să fie `text-embedding-3-small`, dimensiunea 1536.
    și o întrebare fără răspuns în surse. Verifică sursele din contul admin.
 
 Pentru revenire copiază `knowledge-before.json` în container și importă-l cu
-aceeași comandă knowledge. Importul înlocuiește numai datele knowledge;
+aceeași comandă knowledge. Importul înlocuiește numai datele knowledge, fără materialele adăugate din
+aplicație;
 nu restaura întreaga bază pentru o simplă revenire a materialelor.
 
 Nu rula `ingest` și nu activa sincronizarea folderului pe server.

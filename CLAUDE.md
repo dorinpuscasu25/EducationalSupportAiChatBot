@@ -21,5 +21,13 @@ them, then they ask questions answered from the academy's own materials (RAG).
   Notifications: web push (VAPID, `public/sw.js`) + email. Clients poll for
   updates (no websockets).
 
+- Voice: `internal/speech` transcribes student recordings (the transcript becomes
+  the question), dictated team answers and audio materials.
+- Setting `review_answers`: AI answers are saved with role `draft` and the chat
+  waits with reason `review` until the team approves them. Students must never
+  receive drafts.
+- Materials added in the app live under the path prefix `incarcate/`
+  (`knowledge.UploadPrefix`); folder sync and release import/export skip them.
+
 Checks: `make check` (Go runs in Docker; Go is not required locally).
 UI copy is Romanian; code comments and docs are English.

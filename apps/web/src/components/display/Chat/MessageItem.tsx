@@ -4,9 +4,15 @@ import { twJoin } from "tailwind-merge";
 import type { MessageFeedbackRating } from "@api/chats/response";
 import type { Message } from "@app_types/chat";
 import { APP_NAME } from "@config/brand";
-import { isImageName } from "@config/files";
+import { isAudioName, isImageName } from "@config/files";
 import { downloadBlob } from "@utils/download";
-import { FileChip, LocalImagePreview, RemoteImagePreview } from "./Attachments";
+import {
+  FileChip,
+  LocalAudio,
+  LocalImagePreview,
+  RemoteAudio,
+  RemoteImagePreview,
+} from "./Attachments";
 import { FeedbackControls } from "./FeedbackControls";
 import { MessageContent } from "./MessageContent";
 import { Sources } from "./Sources";
@@ -43,11 +49,16 @@ export const MessageItem: FC<Props> = memo(
       );
     }
     const isAgent = message.role === "agent";
-    const isAssistant = message.role === "assistant";
+    // A draft is an AI answer the student has not received (team views only).
+    const isAssistant =
+      message.role === "assistant" || message.role === "draft";
 
     return (
       <article
-        className={twJoin("flex", !isAssistant && !isAgent && "justify-end")}
+        className={twJoin(
+          "flex min-w-0",
+          !isAssistant && !isAgent && "justify-end",
+        )}
       >
         <div
           className={twJoin(
@@ -60,7 +71,7 @@ export const MessageItem: FC<Props> = memo(
           )}
         >
           {isAgent && (
-            <div className="text-accent mb-3 flex items-center gap-2 text-xs font-semibold tracking-wide">
+            <div className="text-accent mb-3 flex flex-wrap items-center gap-2 text-xs font-semibold tracking-wide">
               <LuUserRound className="size-4" />
               {message.author_name || "Echipa academiei"}
               <span className="text-muted font-normal">· Echipa academiei</span>
@@ -68,8 +79,13 @@ export const MessageItem: FC<Props> = memo(
           )}
           {isAssistant && (
             <>
-              <div className="text-accent mb-4 flex items-center gap-2 text-xs font-semibold tracking-wide">
+              <div className="text-accent mb-4 flex flex-wrap items-center gap-2 text-xs font-semibold tracking-wide">
                 <LuGraduationCap className="size-4" /> {APP_NAME}
+                {message.role === "draft" && (
+                  <span className="text-muted font-normal">
+                    · netrimis, de verificat
+                  </span>
+                )}
               </div>
               {!message.complete &&
                 !message.error &&
@@ -98,6 +114,8 @@ export const MessageItem: FC<Props> = memo(
           {message.files?.map((file, i) =>
             isImageName(file.name) ? (
               <LocalImagePreview key={i} file={file} />
+            ) : isAudioName(file.name) ? (
+              <LocalAudio key={i} file={file} />
             ) : (
               <FileChip key={i} name={file.name} size={file.size} />
             ),
@@ -116,6 +134,12 @@ export const MessageItem: FC<Props> = memo(
                 name={a.file_name}
                 load={() => loadAttachment(a.id)}
                 onOpen={download}
+              />
+            ) : isAudioName(a.file_name) && loadAttachment ? (
+              <RemoteAudio
+                key={a.id}
+                name={a.file_name}
+                load={() => loadAttachment(a.id)}
               />
             ) : (
               <FileChip

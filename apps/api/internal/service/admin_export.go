@@ -104,6 +104,8 @@ func writeConversation(w io.Writer, n int, chat *model.Chat) {
 			label = "[ECHIPA: " + msg.AuthorName + "]"
 		case model.MessageRoleSystem:
 			label = "[SISTEM]"
+		case model.MessageRoleDraft:
+			label = "[ASISTENT AI, NETRIMIS]"
 		}
 		fmt.Fprintf(w, "### %s — mesajul %d (%s)\n\n", label, i+1, msg.CreatedAt.Local().Format("2006-01-02 15:04"))
 

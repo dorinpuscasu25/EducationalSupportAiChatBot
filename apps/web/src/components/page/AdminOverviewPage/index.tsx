@@ -52,8 +52,8 @@ export const AdminOverviewPage: FC<Props> = ({
     {loadFailure ? (
       <ErrorState {...loadFailure} />
     ) : (
-      <div className="p-8">
-        <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
+      <div className="p-4 sm:p-6 lg:p-8">
+        <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
           <Stat label="Total utilizatori" value={m?.total_users} />
           <Stat
             label="În așteptare"
@@ -73,7 +73,7 @@ export const AdminOverviewPage: FC<Props> = ({
         </div>
 
         <h2 className="mt-8 mb-3 font-semibold">Activitatea asistentului</h2>
-        <div className="grid grid-cols-2 gap-4 lg:grid-cols-3">
+        <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-3">
           <Stat label="Întrebări azi" value={m?.questions_today} />
           <Stat label="Întrebări (7 zile)" value={m?.questions_last_7_days} />
           <Stat label="Răspunsuri totale" value={m?.assistant_responses} />
@@ -114,9 +114,9 @@ export const AdminOverviewPage: FC<Props> = ({
               {pendingUsers?.map((u) => (
                 <div
                   key={u.id}
-                  className="flex flex-wrap items-center justify-between gap-x-3 px-5 py-3"
+                  className="flex flex-wrap items-center justify-between gap-3 px-4 py-4 sm:px-5"
                 >
-                  <div>
+                  <div className="min-w-0 flex-1 basis-40 wrap-anywhere">
                     <div className="font-medium">
                       {u.first_name} {u.last_name}
                     </div>

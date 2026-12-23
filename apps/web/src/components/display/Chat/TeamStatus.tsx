@@ -1,6 +1,6 @@
 import type { FC, ReactNode } from "react";
 import { LuHeadset, LuUserRound } from "react-icons/lu";
-import type { ChatStatus } from "@api/chats/response";
+import type { ChatStatus, EscalationReason } from "@api/chats/response";
 import { Button } from "@components/core/Button";
 
 /** The student's way to reach a person, in the conversation header. */
@@ -24,10 +24,11 @@ export const RequestTeamButton: FC<{
  */
 export const TeamStatus: FC<{
   status?: ChatStatus;
+  reason?: EscalationReason;
   agentName?: string;
   error?: string | null;
   children?: ReactNode;
-}> = ({ status, agentName, error, children }) => {
+}> = ({ status, reason, agentName, error, children }) => {
   if (status !== "waiting" && status !== "human") {
     return error ? (
       <p role="alert" className="text-highlight mb-4 text-sm">
@@ -56,11 +57,18 @@ export const TeamStatus: FC<{
         ) : (
           <>
             <LuHeadset className="mt-0.5 size-4 shrink-0" />
-            <p>
-              Ai cerut ajutorul echipei academiei. Un coleg va intra în această
-              conversație cât mai curând. Între timp, asistentul îți răspunde în
-              continuare.
-            </p>
+            {reason === "review" ? (
+              <p>
+                Echipa verifică răspunsul înainte să ți-l trimită. Apare aici
+                imediat ce este gata.
+              </p>
+            ) : (
+              <p>
+                Ai cerut ajutorul echipei academiei. Un coleg va intra în
+                această conversație cât mai curând. Între timp, asistentul îți
+                răspunde în continuare.
+              </p>
+            )}
           </>
         )}
       </div>

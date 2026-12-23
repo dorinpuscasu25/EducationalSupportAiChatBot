@@ -14,6 +14,10 @@ export const AdminSettingsContainer = () => {
       onAutoActivateChange={(value) =>
         update.mutate({ auto_activate_users: value })
       }
+      reviewAnswers={settings.data?.review_answers ?? false}
+      onReviewAnswersChange={(value) =>
+        update.mutate({ review_answers: value })
+      }
       disabled={settings.isLoading || update.isPending}
       saveFailed={update.isError}
     />

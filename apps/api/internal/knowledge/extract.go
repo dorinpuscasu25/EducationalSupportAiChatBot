@@ -53,6 +53,8 @@ func Extract(ctx context.Context, path string) ([]Block, error) {
 		blocks, err = extractDOCX(path)
 	case ".pptx":
 		blocks, err = extractPPTX(path)
+	case ".xlsx": // chat attachments only, see SupportedExtensions
+		blocks, err = extractXLSX(path)
 	case ".txt", ".md":
 		blocks, err = extractPlain(path, ext == ".md")
 	default:

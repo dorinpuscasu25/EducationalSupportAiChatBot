@@ -15,6 +15,8 @@ export const SessionsRoutes = {
 
 export const AccountRoutes = {
   Settings: "/settings",
+  /** What the assistant can and cannot do. */
+  Guide: "/guide",
 } as const;
 
 export const AdminRoutes = {

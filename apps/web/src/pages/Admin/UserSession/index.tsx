@@ -40,14 +40,14 @@ export function UserSessionPage({
             onClick={() =>
               navigate({ to: "/admin/users/$userId", params: { userId } })
             }
-            className="text-muted flex items-center gap-2 text-sm hover:text-white"
+            className="text-muted flex min-h-11 items-center gap-2 text-sm hover:text-white"
           >
             <LuArrowLeft className="size-4" /> Utilizator
           </button>
         }
       />
 
-      <div className="p-8">
+      <div className="p-4 sm:p-6 lg:p-8">
         {session.isLoading ? (
           <div className="text-muted text-sm">Se încarcă…</div>
         ) : session.isError || !chat ? (
@@ -65,7 +65,7 @@ export function UserSessionPage({
             {messages.length === 0 ? (
               <div className="text-muted text-sm">Niciun mesaj.</div>
             ) : (
-              <div className="flex flex-col gap-8 pb-10">
+              <div className="flex flex-col gap-4 pb-10 sm:p-6 lg:p-8">
                 {messages.map((message) => (
                   <div key={message.id}>
                     <div

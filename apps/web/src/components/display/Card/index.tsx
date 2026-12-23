@@ -4,8 +4,8 @@ import { twMerge } from "tailwind-merge";
 const SPACING = {
   none: "",
   sm: "p-3",
-  md: "p-5",
-  lg: "p-6",
+  md: "p-4 sm:p-5",
+  lg: "p-4 sm:p-6",
 };
 
 const THEME = {
@@ -38,7 +38,12 @@ export const Card: FC<Props> = ({
   className,
 }) => (
   <section
-    className={twMerge("border", THEME[theme], SPACING[spacing], className)}
+    className={twMerge(
+      "min-w-0 border",
+      THEME[theme],
+      SPACING[spacing],
+      className,
+    )}
   >
     {(title || actions) && (
       <div className="mb-4 flex items-start justify-between gap-3">

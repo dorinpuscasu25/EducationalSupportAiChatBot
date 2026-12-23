@@ -4,6 +4,7 @@ import (
 	"errors"
 	"log"
 
+	"github.com/dorinpuscasu25/EducationalSupportAiChatBot/apps/api/internal/knowledge"
 	"github.com/dorinpuscasu25/EducationalSupportAiChatBot/apps/api/internal/service"
 	"github.com/gin-gonic/gin"
 )
@@ -18,6 +19,10 @@ func publicError(c *gin.Context, err error) string {
 		return attachmentErr.Error()
 	}
 	switch err.Error() {
+	case knowledge.ErrDuplicateUpload.Error():
+		return "Materialul a fost deja adăugat."
+	case knowledge.ErrNoText.Error():
+		return "Nu am găsit text în acest fișier."
 	case "last_active_admin":
 		return "Ultimul administrator activ nu poate fi suspendat sau retrogradat."
 	case "invalid email or password", "invalid_credentials":

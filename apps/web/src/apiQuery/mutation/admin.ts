@@ -77,3 +77,22 @@ export const useSyncKnowledge = () => {
       queryClient.invalidateQueries({ queryKey: keys.admin.knowledge() }),
   });
 };
+
+export const useUploadKnowledge = () => {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (v: { file: File; category: string }) =>
+      AdminApi.uploadKnowledge(v.file, v.category),
+    onSuccess: () =>
+      queryClient.invalidateQueries({ queryKey: keys.admin.knowledge() }),
+  });
+};
+
+export const useDeleteKnowledge = () => {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (id: string) => AdminApi.deleteKnowledge(id),
+    onSuccess: () =>
+      queryClient.invalidateQueries({ queryKey: keys.admin.knowledge() }),
+  });
+};

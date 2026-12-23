@@ -85,25 +85,32 @@ export const AdminUsersPage: FC<Props> = ({
   return (
     <>
       <PageHeader
-        title="Users"
+        title="Utilizatori"
         subtitle={
           loadFailure ? undefined : `${formatNumber(filtered.length)} rezultate`
         }
         right={
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             {headerActions}
             <Button
+              aria-label={showCreate ? "Închide" : "+ Adaugă utilizator"}
+              className="flex-1 sm:flex-none"
               onClick={() => {
                 setShowCreate((v) => !v);
                 onCreateToggle();
               }}
             >
-              {showCreate ? "Închide" : "+ Adaugă utilizator"}
+              <span className="sm:hidden">
+                {showCreate ? "Închide" : "+ Adaugă"}
+              </span>
+              <span className="hidden sm:inline">
+                {showCreate ? "Închide" : "+ Adaugă utilizator"}
+              </span>
             </Button>
           </div>
         }
       />
-      <div className="p-8">
+      <div className="p-4 sm:p-6 lg:p-8">
         {showCreate && (
           <CreateUserForm
             onSubmit={onCreateUser}
@@ -112,7 +119,18 @@ export const AdminUsersPage: FC<Props> = ({
           />
         )}
         <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-          <div className="flex gap-1">
+          <Control.Select
+            variant="compact"
+            aria-label="Filtrează utilizatorii"
+            className="sm:hidden"
+            value={status}
+            options={FILTERS.map(({ key, label }) => ({ value: key, label }))}
+            onChange={(event) => {
+              onStatusChange(event.target.value as UsersFilter);
+              setPage(0);
+            }}
+          />
+          <div className="hidden flex-wrap gap-1 sm:flex">
             {FILTERS.map((f) => (
               <button
                 key={f.key || "all"}
@@ -121,7 +139,7 @@ export const AdminUsersPage: FC<Props> = ({
                   setPage(0);
                 }}
                 className={
-                  "rounded-lg px-3 py-1.5 text-sm transition-colors " +
+                  "min-h-11 shrink-0 rounded-lg px-3 py-2 text-sm whitespace-nowrap transition-colors " +
                   (status === f.key
                     ? "bg-pop/60 text-primary"
                     : "text-muted hover:bg-pop/30")
@@ -140,7 +158,7 @@ export const AdminUsersPage: FC<Props> = ({
             }}
             aria-label="Caută după nume sau email"
             placeholder="Caută după nume sau email…"
-            className="w-72"
+            className="w-full sm:max-w-72"
           />
         </div>
 
@@ -184,11 +202,11 @@ export const AdminUsersPage: FC<Props> = ({
             </Card>
 
             {pageCount > 1 && (
-              <div className="mt-4 flex items-center justify-end gap-2 text-sm">
+              <div className="mt-4 flex items-center justify-between gap-3 text-sm sm:justify-end">
                 <button
                   disabled={safePage === 0}
                   onClick={() => setPage(safePage - 1)}
-                  className="text-muted hover:text-primary disabled:opacity-40"
+                  className="text-muted hover:text-primary min-h-11 px-2 disabled:opacity-40"
                 >
                   ← Anterior
                 </button>
@@ -198,7 +216,7 @@ export const AdminUsersPage: FC<Props> = ({
                 <button
                   disabled={safePage >= pageCount - 1}
                   onClick={() => setPage(safePage + 1)}
-                  className="text-muted hover:text-primary disabled:opacity-40"
+                  className="text-muted hover:text-primary min-h-11 px-2 disabled:opacity-40"
                 >
                   Următor →
                 </button>
@@ -232,24 +250,26 @@ const UserRow: FC<{
           to={AdminRoutes.UserDetail}
           params={{ userId: user.id }}
           onClick={(event) => event.stopPropagation()}
-          className="block rounded-sm"
+          className="block min-h-11 rounded-sm wrap-anywhere"
         >
           <span className="block font-medium">
             {user.first_name} {user.last_name}
           </span>
-          <span className="text-muted block text-xs">{user.email}</span>
+          <span className="text-muted mt-1 block text-xs wrap-anywhere">
+            {user.email}
+          </span>
         </Link>
       </td>
-      <td className="px-5 py-3">
+      <td data-label="Rol" className="px-5 py-3">
         <UserRoleBadge role={user.role} />
       </td>
-      <td className="px-5 py-3">
+      <td data-label="Status" className="px-5 py-3">
         <UserStatusBadge status={user.status} />
       </td>
-      <td className="px-5 py-3">
+      <td data-label="Pachet" className="px-5 py-3">
         {user.quota?.package_name || <span className="text-muted">—</span>}
       </td>
-      <td className="px-5 py-3">
+      <td data-label="Sesiuni" className="px-5 py-3">
         {user.session_count > 0 ? (
           <>
             <div className="font-medium">{user.session_count}</div>
@@ -263,14 +283,14 @@ const UserRow: FC<{
           <span className="text-muted">—</span>
         )}
       </td>
-      <td className="px-5 py-3 text-xs">
+      <td data-label="Consum lunar" className="px-5 py-3 text-xs">
         {limit
           ? `${formatNumber(used)} / ${formatNumber(limit)}`
           : used
             ? `${formatNumber(used)} / ∞`
             : "—"}
       </td>
-      <td className="px-5 py-3 text-right">
+      <td data-label="Acțiuni" className="px-5 py-3 text-right">
         {onSetRole && (
           <Button
             variant="ghost"

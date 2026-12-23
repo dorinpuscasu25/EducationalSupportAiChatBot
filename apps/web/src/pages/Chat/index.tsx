@@ -42,13 +42,15 @@ export const ChatContainer: FC<Props> = ({ chatId, chatKey, onSend }) => {
   const requestTeam = useRequestTeam(chatId);
   const push = usePushNotifications();
   const status = meta?.status ?? "ai";
+  // Waiting for approval, not for a person: they can still ask for one.
+  const inReview = status === "waiting" && meta?.escalation_reason === "review";
 
   return (
     <ChatPage
       chatId={chatId}
       meta={meta}
       headerAction={
-        chatId && status === "ai" ? (
+        chatId && (status === "ai" || inReview) ? (
           <RequestTeamButton
             pending={requestTeam.isPending}
             onRequest={() => requestTeam.mutate()}
@@ -59,6 +61,7 @@ export const ChatContainer: FC<Props> = ({ chatId, chatKey, onSend }) => {
         chatId ? (
           <TeamStatus
             status={status}
+            reason={meta?.escalation_reason}
             agentName={meta?.agent_name}
             error={
               requestTeam.error &&

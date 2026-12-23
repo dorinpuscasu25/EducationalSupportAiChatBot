@@ -27,7 +27,7 @@ export const ProfileCard: FC<{
     <Card theme="subtle" spacing="md" title="Profil">
       <Form onSubmit={form.handleSubmit} className="flex flex-col gap-4">
         <Alert>{error}</Alert>
-        <div className="grid grid-cols-2 gap-3">
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           <form.AppField
             name="last_name"
             children={(field) => <field.Input label="Nume" variant="compact" />}
@@ -49,7 +49,7 @@ export const ProfileCard: FC<{
             />
           )}
         />
-        <div className="flex items-center gap-3">
+        <div className="flex flex-wrap items-center gap-3">
           <form.AppForm>
             <form.SubmitButton loading={pending}>
               Salvează profilul

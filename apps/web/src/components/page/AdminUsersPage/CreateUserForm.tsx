@@ -34,11 +34,15 @@ export const CreateUserForm: FC<{
       className="mb-4"
     >
       <Alert className="mb-3">{error}</Alert>
-      <Form onSubmit={form.handleSubmit} className="grid grid-cols-2 gap-3">
+      <Form
+        onSubmit={form.handleSubmit}
+        className="grid grid-cols-1 gap-4 sm:grid-cols-2"
+      >
         <form.AppField
           name="last_name"
           children={(field) => (
             <field.Input
+              label="Nume"
               variant="compact"
               aria-label="Nume"
               placeholder="Nume"
@@ -50,6 +54,7 @@ export const CreateUserForm: FC<{
           name="first_name"
           children={(field) => (
             <field.Input
+              label="Prenume"
               variant="compact"
               aria-label="Prenume"
               placeholder="Prenume"
@@ -61,6 +66,7 @@ export const CreateUserForm: FC<{
           name="email"
           children={(field) => (
             <field.Input
+              label="Email"
               variant="compact"
               type="email"
               aria-label="Email"
@@ -73,6 +79,8 @@ export const CreateUserForm: FC<{
           name="phone"
           children={(field) => (
             <field.Input
+              label="Telefon"
+              type="tel"
               variant="compact"
               aria-label="Telefon"
               placeholder="Telefon (+373…)"
@@ -83,6 +91,7 @@ export const CreateUserForm: FC<{
           name="password"
           children={(field) => (
             <field.PasswordField
+              label="Parolă"
               variant="compact"
               aria-label="Parolă"
               placeholder="Parolă (min 8)"
@@ -95,6 +104,7 @@ export const CreateUserForm: FC<{
           name="role"
           children={(field) => (
             <field.Select
+              label="Rol"
               variant="compact"
               aria-label="Rol"
               options={[
@@ -104,7 +114,7 @@ export const CreateUserForm: FC<{
             />
           )}
         />
-        <div className="col-span-2">
+        <div className="sm:col-span-2">
           <form.AppForm>
             <form.SubmitButton>Creează cont</form.SubmitButton>
           </form.AppForm>

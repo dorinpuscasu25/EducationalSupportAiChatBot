@@ -5,18 +5,27 @@ export const CHAT_ATTACHMENT_EXTENSIONS = [
   ".pdf",
   ".docx",
   ".pptx",
+  ".xlsx",
   ".txt",
   ".md",
   ".png",
   ".jpg",
   ".jpeg",
   ".webp",
+  ".m4a",
+  ".mp3",
+  ".ogg",
+  ".oga",
+  ".opus",
+  ".wav",
+  ".webm",
 ];
 
 const CHAT_ATTACHMENT_MIME_TYPES = [
   "application/pdf",
   "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
   "application/vnd.openxmlformats-officedocument.presentationml.presentation",
+  "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
   "text/plain",
   "text/markdown",
   "image/jpeg",
@@ -31,6 +40,8 @@ export const MAX_ATTACHMENTS = 5;
 export const MAX_ATTACHMENT_BYTES = 10 * 1024 * 1024;
 
 export function isChatAttachment(file: File): boolean {
+  // Recordings use the same containers as films, which are not accepted.
+  if (file.type.startsWith("video/")) return false;
   return (
     CHAT_ATTACHMENT_MIME_TYPES.includes(file.type) ||
     CHAT_ATTACHMENT_EXTENSIONS.some((extension) =>
@@ -38,6 +49,13 @@ export function isChatAttachment(file: File): boolean {
     )
   );
 }
+
+export const isAudioName = (name: string) =>
+  /\.(m4a|mp3|ogg|oga|opus|wav|webm)$/i.test(name);
+
+/** What an administrator can add to the knowledge base. */
+export const KNOWLEDGE_UPLOAD_ACCEPT =
+  ".pdf,.docx,.pptx,.txt,.md,.m4a,.mp3,.ogg,.oga,.opus,.wav,.webm";
 
 export const isImageName = (name: string) => /\.(png|jpe?g|webp)$/i.test(name);
 

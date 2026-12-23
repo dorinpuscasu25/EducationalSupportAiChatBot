@@ -212,6 +212,7 @@ func (h *AdminHandler) Settings(c *gin.Context) {
 
 type updateSettingsRequest struct {
 	AutoActivateUsers *bool `json:"auto_activate_users"`
+	ReviewAnswers     *bool `json:"review_answers"`
 }
 
 // UpdateSettings changes one or more switches. Fields left out are untouched,
@@ -226,12 +227,14 @@ func (h *AdminHandler) UpdateSettings(c *gin.Context) {
 	actorID, _ := c.Get("userID")
 	actor, _ := actorID.(string)
 
-	if request.AutoActivateUsers != nil {
-		if err := h.settingsSvc.SetBool(
-			model.SettingAutoActivateUsers,
-			*request.AutoActivateUsers,
-			actor,
-		); err != nil {
+	for key, value := range map[string]*bool{
+		model.SettingAutoActivateUsers: request.AutoActivateUsers,
+		model.SettingReviewAnswers:     request.ReviewAnswers,
+	} {
+		if value == nil {
+			continue
+		}
+		if err := h.settingsSvc.SetBool(key, *value, actor); err != nil {
 			c.JSON(http.StatusInternalServerError, gin.H{"error": publicError(c, err)})
 			return
 		}

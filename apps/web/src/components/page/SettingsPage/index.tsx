@@ -46,29 +46,30 @@ export const SettingsPage: FC<Props> = ({
   const fileRef = useRef<HTMLInputElement>(null);
 
   return (
-    <div className="bg-background/40 text-primary min-h-dvh">
-      <div className="border-border flex items-center justify-between border-b px-8 py-5">
+    <div className="bg-background/40 text-primary min-h-full">
+      <div className="border-border flex items-center justify-between border-b px-4 py-5 sm:px-6 lg:px-8">
         <h1 className="text-lg font-semibold">Setări cont</h1>
         <button
           onClick={onBack}
-          className="text-muted hover:text-primary flex items-center gap-2 text-sm"
+          className="text-muted hover:text-primary flex min-h-11 items-center gap-2 text-sm"
         >
           <LuArrowLeft className="size-4" /> Înapoi
         </button>
       </div>
 
-      <div className="mx-auto max-w-2xl space-y-6 p-8">
+      <div className="mx-auto max-w-2xl space-y-6 p-4 sm:p-6 lg:p-8">
         <Card theme="subtle" spacing="md">
           <div className="flex items-center gap-4">
             <button
               onClick={() => fileRef.current?.click()}
-              className="group relative size-20 overflow-hidden rounded-full"
+              className="group relative size-16 shrink-0 overflow-hidden rounded-full sm:size-20"
               title="Schimbă avatarul"
               aria-label="Schimbă avatarul"
             >
               <Avatar
                 src={avatarUrl}
                 size="lg"
+                className="size-full"
                 initials={(user.first_name?.[0] ?? "U").toUpperCase()}
               />
               <div className="bg-background-dark/40 absolute inset-0 flex items-center justify-center opacity-0 transition-opacity group-hover:opacity-100">
@@ -88,7 +89,7 @@ export const SettingsPage: FC<Props> = ({
                 e.target.value = "";
               }}
             />
-            <div>
+            <div className="min-w-0 flex-1 wrap-anywhere">
               <div className="font-medium">
                 {user.first_name} {user.last_name}
               </div>

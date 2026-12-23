@@ -5,7 +5,7 @@ import { StatusGuard } from "@pages/StatusGuard";
 import { AuthRoutes } from "@config/routes";
 
 const Loading = () => (
-  <div className="bg-background-dark h-dvh" aria-busy="true" />
+  <div className="bg-background-dark h-full" aria-busy="true" />
 );
 
 export const Route = createFileRoute("/_auth")({

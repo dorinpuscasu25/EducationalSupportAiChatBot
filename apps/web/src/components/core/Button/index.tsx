@@ -14,9 +14,9 @@ const VARIANT = {
 };
 
 const SIZE = {
-  default: "h-10 px-4",
-  large: "h-12 px-6",
-  icon: "aspect-square rounded-md p-3",
+  default: "min-h-11 px-4 py-2",
+  large: "min-h-12 px-6 py-3",
+  icon: "aspect-square min-h-11 min-w-11 rounded-md p-3",
 };
 
 const ALIGN = {
@@ -57,7 +57,7 @@ export const Button: React.FC<Props> = ({
       }
       type="button"
       className={twMerge(
-        "hover:border-dim hover:bg-primary/10 flex cursor-pointer items-center rounded-md font-medium transition-colors duration-150 disabled:pointer-events-none",
+        "hover:border-dim hover:bg-primary/10 flex min-w-0 cursor-pointer items-center rounded-md font-medium transition-colors duration-150 disabled:pointer-events-none [&>svg]:shrink-0",
         SIZE[size],
         ALIGN[align],
         VARIANT[disabled ? "disabled" : variant],

@@ -88,6 +88,9 @@ func SetupRouter(authService *service.AuthService, userService *service.UsersSer
 		support.POST("/chats/:chatId/join", h.Support.Join)
 		support.POST("/chats/:chatId/leave", h.Support.Leave)
 		support.POST("/chats/:chatId/messages", h.Support.Send)
+		support.POST("/chats/:chatId/drafts/:messageId/approve", h.Support.Approve)
+		support.POST("/chats/:chatId/dictate", limited, h.Support.Dictate)
+		support.POST("/knowledge", limited, h.Knowledge.SaveAnswer)
 		support.GET("/chats/:chatId/attachments/:attachmentId", h.Support.DownloadAttachment)
 
 		admin := protected.Group("/admin")
@@ -111,6 +114,8 @@ func SetupRouter(authService *service.AuthService, userService *service.UsersSer
 		admin.GET("/knowledge", h.Knowledge.List)
 		admin.POST("/knowledge/sync", h.Knowledge.Sync)
 		admin.GET("/knowledge/search", h.Knowledge.Search)
+		admin.POST("/knowledge/documents", h.Knowledge.Upload)
+		admin.DELETE("/knowledge/documents/:id", h.Knowledge.DeleteUpload)
 	}
 
 	return r

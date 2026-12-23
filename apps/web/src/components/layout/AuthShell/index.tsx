@@ -7,9 +7,9 @@ export const AuthShell: FC<{
   children: ReactNode;
   footer?: ReactNode;
 }> = ({ title, subtitle, children, footer }) => (
-  <div className="flex min-h-dvh items-center justify-center px-4 py-10">
+  <div className="flex min-h-full items-center justify-center px-4 py-6 sm:py-10">
     <div className="w-full max-w-md">
-      <div className="bg-pop/30 border-border rounded-2xl border p-8">
+      <div className="bg-pop/30 border-border rounded-2xl border p-5 sm:p-8">
         <p className="text-accent mb-5 text-sm font-semibold tracking-wide">
           {APP_NAME} · {APP_TAGLINE}
         </p>

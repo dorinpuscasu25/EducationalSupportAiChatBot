@@ -1,4 +1,4 @@
-import type { ChatMessage, ChatStatus } from "./response";
+import type { ChatMessage, ChatStatus, EscalationReason } from "./response";
 
 export type DoneDataEvent = {
   user_message_id: string;
@@ -14,6 +14,7 @@ export type AssistantSavedData = {
 /** The assistant asked the academy team to step in. */
 export type ChatStatusData = {
   status: ChatStatus;
+  escalation_reason?: EscalationReason;
   /** The note shown to the student ("the team was notified"). */
   message?: ChatMessage;
 };

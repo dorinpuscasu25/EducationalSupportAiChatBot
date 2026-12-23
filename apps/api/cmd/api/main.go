@@ -10,9 +10,11 @@ import (
 	"github.com/dorinpuscasu25/EducationalSupportAiChatBot/apps/api/internal/api/handler"
 	"github.com/dorinpuscasu25/EducationalSupportAiChatBot/apps/api/internal/api/router"
 	"github.com/dorinpuscasu25/EducationalSupportAiChatBot/apps/api/internal/database"
+	"github.com/dorinpuscasu25/EducationalSupportAiChatBot/apps/api/internal/domain/model"
 	"github.com/dorinpuscasu25/EducationalSupportAiChatBot/apps/api/internal/knowledge"
 	"github.com/dorinpuscasu25/EducationalSupportAiChatBot/apps/api/internal/repository"
 	"github.com/dorinpuscasu25/EducationalSupportAiChatBot/apps/api/internal/service"
+	"github.com/dorinpuscasu25/EducationalSupportAiChatBot/apps/api/internal/speech"
 	"github.com/dorinpuscasu25/EducationalSupportAiChatBot/apps/api/pkg/logger"
 	"github.com/gin-gonic/gin"
 	"github.com/joho/godotenv"
@@ -81,6 +83,10 @@ func main() {
 	}
 	supportService := service.NewSupportService(db, chatRepo, pushService, emailService)
 	chatService.ConfigureSupport(supportService)
+	transcriber := speech.NewFromEnv()
+	chatService.ConfigureSpeech(transcriber)
+	chatService.ConfigureReview(func() bool { return settingsService.Bool(model.SettingReviewAnswers, false) })
+	supportService.ConfigureDictation(llmSvc, transcriber)
 
 	startKnowledgeSync(indexer)
 
@@ -89,7 +95,7 @@ func main() {
 		User:      handler.NewUserHandler(usersService),
 		Chat:      handler.NewChatHandler(chatService),
 		Admin:     handler.NewAdminHandler(adminService, authService, settingsService),
-		Knowledge: handler.NewKnowledgeHandler(db, indexer, searcher, embedder),
+		Knowledge: handler.NewKnowledgeHandler(db, indexer, searcher, embedder, service.NewKnowledgeUploads(indexer, transcriber)),
 		Support:   handler.NewSupportHandler(supportService),
 		Push:      handler.NewPushHandler(pushService),
 		Readiness: handler.Readiness(db),

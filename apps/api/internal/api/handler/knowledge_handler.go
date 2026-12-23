@@ -6,6 +6,7 @@ import (
 
 	"github.com/dorinpuscasu25/EducationalSupportAiChatBot/apps/api/internal/domain/model"
 	"github.com/dorinpuscasu25/EducationalSupportAiChatBot/apps/api/internal/knowledge"
+	"github.com/dorinpuscasu25/EducationalSupportAiChatBot/apps/api/internal/service"
 	"github.com/gin-gonic/gin"
 	"gorm.io/gorm"
 )
@@ -17,10 +18,11 @@ type KnowledgeHandler struct {
 	indexer  *knowledge.Indexer
 	searcher *knowledge.Searcher
 	embedder *knowledge.Embedder
+	uploads  *service.KnowledgeUploads
 }
 
-func NewKnowledgeHandler(db *gorm.DB, indexer *knowledge.Indexer, searcher *knowledge.Searcher, embedder *knowledge.Embedder) *KnowledgeHandler {
-	return &KnowledgeHandler{db: db, indexer: indexer, searcher: searcher, embedder: embedder}
+func NewKnowledgeHandler(db *gorm.DB, indexer *knowledge.Indexer, searcher *knowledge.Searcher, embedder *knowledge.Embedder, uploads *service.KnowledgeUploads) *KnowledgeHandler {
+	return &KnowledgeHandler{db: db, indexer: indexer, searcher: searcher, embedder: embedder, uploads: uploads}
 }
 
 type knowledgeOverview struct {
@@ -73,6 +75,52 @@ func (h *KnowledgeHandler) Sync(c *gin.Context) {
 		return
 	}
 	c.JSON(http.StatusAccepted, gin.H{"sync": h.indexer.LastReport()})
+}
+
+// Upload adds a document or a recording to the knowledge base.
+func (h *KnowledgeHandler) Upload(c *gin.Context) {
+	files := extractFiles(c)
+	if len(files) != 1 {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "file is required"})
+		return
+	}
+	doc, err := h.uploads.AddFile(c.Request.Context(), files[0], c.PostForm("title"), c.PostForm("category"), chatUserID(c))
+	h.saved(c, doc, err)
+}
+
+// SaveAnswer keeps an answer the team approved, for similar questions.
+func (h *KnowledgeHandler) SaveAnswer(c *gin.Context) {
+	var body struct {
+		Question string `json:"question"`
+		Answer   string `json:"answer"`
+	}
+	if err := c.ShouldBindJSON(&body); err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "invalid body"})
+		return
+	}
+	doc, err := h.uploads.AddAnswer(c.Request.Context(), body.Question, body.Answer, chatUserID(c))
+	h.saved(c, doc, err)
+}
+
+func (h *KnowledgeHandler) saved(c *gin.Context, doc *model.KnowledgeDocument, err error) {
+	if err != nil {
+		status := statusFromErr(err)
+		if errors.Is(err, knowledge.ErrNoText) {
+			status = http.StatusBadRequest
+		}
+		c.JSON(status, gin.H{"error": publicError(c, err)})
+		return
+	}
+	c.JSON(http.StatusCreated, doc)
+}
+
+// DeleteUpload removes a material that was added in the app.
+func (h *KnowledgeHandler) DeleteUpload(c *gin.Context) {
+	if err := h.indexer.DeleteUpload(c.Param("id")); err != nil {
+		c.JSON(statusFromErr(err), gin.H{"error": publicError(c, err)})
+		return
+	}
+	c.Status(http.StatusNoContent)
 }
 
 // Search runs a retrieval query, so the admin can check what the assistant

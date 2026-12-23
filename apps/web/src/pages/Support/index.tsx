@@ -11,6 +11,7 @@ import {
   useSupportSummary,
 } from "@apiQuery/query/support";
 import {
+  useSupportApprove,
   useSupportJoin,
   useSupportLeave,
   useSupportSend,
@@ -19,8 +20,13 @@ import { PushNotice } from "@components/display/PushNotice";
 import { SupportInboxPage } from "@components/page/SupportInboxPage";
 import { AdminRoutes, HomeRoute, SupportRoutes } from "@config/routes";
 import { usePushNotifications } from "@hooks/push.hook";
-import { errorMessage } from "@utils/errors";
+import { errorCode, errorMessage, errorText } from "@utils/errors";
 import { Route } from "@routes/_auth/support";
+
+/** Shows the sentence the server explains a refusal with. */
+const readable = (error: unknown) => {
+  throw new Error(errorText(errorCode(error) ?? ""));
+};
 
 export const SupportInboxContainer = () => {
   const navigate = useNavigate();
@@ -35,22 +41,23 @@ export const SupportInboxContainer = () => {
   const join = useSupportJoin(chatId);
   const leave = useSupportLeave(chatId);
   const send = useSupportSend(chatId);
+  const approve = useSupportApprove(chatId);
   const push = usePushNotifications();
 
   const select = (id?: string) => {
-    [join, leave, send].forEach((m) => m.reset());
+    [join, leave, send, approve].forEach((m) => m.reset());
     navigate({ to: SupportRoutes.Inbox, search: { chatId: id } });
   };
-  const failed = join.error ?? leave.error ?? send.error;
+  const failed = join.error ?? leave.error ?? send.error ?? approve.error;
 
   return (
     <SupportInboxPage
       nav={
-        <div className="flex items-center gap-3">
+        <div className="flex items-center gap-1">
           {user.role === "admin" && (
             <Link
               to={AdminRoutes.Overview}
-              className="text-muted hover:text-primary"
+              className="text-muted hover:bg-pop hover:text-primary flex size-11 items-center justify-center rounded-lg"
               aria-label="Admin"
               title="Admin"
             >
@@ -60,7 +67,7 @@ export const SupportInboxContainer = () => {
           <Link
             to={HomeRoute}
             search={{ chatId: undefined }}
-            className="text-muted hover:text-primary"
+            className="text-muted hover:bg-pop hover:text-primary flex size-11 items-center justify-center rounded-lg"
             aria-label="Înapoi la platformă"
             title="Înapoi la platformă"
           >
@@ -96,6 +103,16 @@ export const SupportInboxContainer = () => {
       onJoin={() => join.mutate()}
       onLeave={() => leave.mutate()}
       onSend={(content) => send.mutateAsync(content)}
+      onApprove={(messageId, content) =>
+        approve.mutateAsync({ messageId, content })
+      }
+      approvePending={approve.isPending}
+      onDictate={(recording) =>
+        SupportApi.dictate(chatId ?? "", recording).catch(readable)
+      }
+      onSaveAnswer={(question, answer) =>
+        SupportApi.saveAnswer(question, answer).catch(readable)
+      }
       joinPending={join.isPending}
       leavePending={leave.isPending}
       sendPending={send.isPending}

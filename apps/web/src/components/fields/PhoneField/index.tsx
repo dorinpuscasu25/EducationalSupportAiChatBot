@@ -1,4 +1,4 @@
-import { useState, type FC, type ReactNode } from "react";
+import { useId, useState, type FC, type ReactNode } from "react";
 import {
   AsYouType,
   getCountryCallingCode,
@@ -46,6 +46,7 @@ export const PhoneField: FC<{
 }> = ({ label, variant = "compact" }) => {
   const field = useFieldContext<string>();
   const error = useFieldError();
+  const inputId = useId();
   const [{ country, national }, setState] = useState(() =>
     initialState(field.state.value),
   );
@@ -59,16 +60,23 @@ export const PhoneField: FC<{
   };
 
   return (
-    <Control.Label label={label} error={error}>
+    <Control.Label
+      as="div"
+      label={label && <label htmlFor={inputId}>{label}</label>}
+      error={error}
+    >
       <div className="flex gap-2">
         <Control.Select
           variant={variant}
-          className="w-auto"
+          className="w-28 shrink-0"
+          aria-label="Cod de țară"
           options={COUNTRY_OPTIONS}
           value={country}
           onChange={(e) => emit(e.target.value as CountryCode, national)}
         />
         <Control.Input
+          id={inputId}
+          aria-label={label ? undefined : "Număr de telefon"}
           variant={variant}
           value={national}
           // Pretty-format as the user types, keep only the national part.

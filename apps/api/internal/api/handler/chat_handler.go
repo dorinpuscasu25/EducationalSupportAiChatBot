@@ -134,13 +134,10 @@ func (h *ChatHandler) RequestTeam(c *gin.Context) {
 
 // ─── helpers ─────────────────────────────────────────────────────────────────
 
-// defaultFileQuestion is asked when a student sends files without text.
-const defaultFileQuestion = "Uită-te la fișierele atașate și ajută-mă cu ele."
-
 func requireContent(c *gin.Context) (string, bool) {
 	content := strings.TrimSpace(extractContent(c))
 	if content == "" && len(extractFiles(c)) > 0 {
-		content = defaultFileQuestion
+		content = service.DefaultFileQuestion
 	}
 	if content == "" {
 		c.JSON(http.StatusBadRequest, gin.H{"error": "content is required"})
@@ -240,13 +237,16 @@ func statusFromErr(err error) int {
 	case errors.Is(err, service.ErrQuotaExceeded):
 		return http.StatusPaymentRequired
 	}
+	if errors.As(err, new(service.ErrAttachment)) {
+		return http.StatusBadRequest
+	}
 	msg := err.Error()
 	switch {
 	case strings.Contains(msg, "record not found"):
 		return http.StatusNotFound
 	case strings.Contains(msg, "already"):
 		return http.StatusConflict
-	case strings.Contains(msg, "required"), strings.Contains(msg, "invalid"):
+	case strings.Contains(msg, "required"), strings.Contains(msg, "invalid"), msg == "message_too_long":
 		return http.StatusBadRequest
 	}
 	return http.StatusInternalServerError

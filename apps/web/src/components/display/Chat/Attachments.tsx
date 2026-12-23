@@ -1,5 +1,12 @@
 import { useEffect, useRef, useState, type FC } from "react";
-import { LuFileText, LuImage, LuPaperclip } from "react-icons/lu";
+import {
+  LuFileText,
+  LuImage,
+  LuMic,
+  LuPaperclip,
+  LuPlay,
+} from "react-icons/lu";
+import { isAudioName } from "@config/files";
 import { formatBytes } from "@utils/format";
 
 export const FileChip: FC<{
@@ -9,9 +16,11 @@ export const FileChip: FC<{
 }> = ({ name, size, onClick }) => {
   const Icon = /\.(png|jpe?g|webp)$/i.test(name)
     ? LuImage
-    : /\.(pdf|docx|pptx|txt|md)$/i.test(name)
+    : /\.(pdf|docx|pptx|xlsx|txt|md)$/i.test(name)
       ? LuFileText
-      : LuPaperclip;
+      : isAudioName(name)
+        ? LuMic
+        : LuPaperclip;
   const body = (
     <>
       <Icon className="size-3.5 shrink-0" />
@@ -95,6 +104,53 @@ export const RemoteImagePreview: FC<{
         alt={name}
         className="border-divider mt-2 max-h-72 max-w-full rounded-lg border object-contain"
       />
+    </button>
+  );
+};
+
+const AUDIO = "mt-2 block h-11 w-72 max-w-full";
+
+/** Plays a recording the student just made, before it is uploaded. */
+export const LocalAudio: FC<{ file: File }> = ({ file }) => {
+  const [url, setUrl] = useState<string>();
+  useEffect(() => {
+    const next = URL.createObjectURL(file);
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- object URLs need cleanup
+    setUrl(next);
+    return () => URL.revokeObjectURL(next);
+  }, [file]);
+  return url ? <audio controls src={url} className={AUDIO} /> : null;
+};
+
+/** Plays an uploaded recording; it is private, so it loads when asked for. */
+export const RemoteAudio: FC<{ name: string; load: () => Promise<Blob> }> = ({
+  name,
+  load,
+}) => {
+  const [url, setUrl] = useState<string>();
+  const [state, setState] = useState<"idle" | "loading" | "failed">("idle");
+  useEffect(() => () => void (url && URL.revokeObjectURL(url)), [url]);
+  if (url) return <audio controls autoPlay src={url} className={AUDIO} />;
+  return (
+    <button
+      type="button"
+      title={name}
+      disabled={state === "loading"}
+      onClick={() => {
+        setState("loading");
+        load().then(
+          (blob) => setUrl(URL.createObjectURL(blob)),
+          () => setState("failed"),
+        );
+      }}
+      className="border-divider bg-background hover:border-subtle/50 mt-2 inline-flex min-h-11 items-center gap-2 rounded-lg border px-3 text-sm"
+    >
+      <LuPlay className="size-4" />
+      {state === "loading"
+        ? "Se încarcă…"
+        : state === "failed"
+          ? "Nu s-a putut încărca. Încearcă din nou"
+          : "Ascultă mesajul vocal"}
     </button>
   );
 };

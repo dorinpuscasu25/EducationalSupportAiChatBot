@@ -19,7 +19,7 @@ export const UserFooter: FC<{
       <Link
         to={SupportRoutes.Inbox}
         search={{ chatId: undefined }}
-        className="text-muted hover:text-primary flex items-center gap-2 text-sm"
+        className="text-muted hover:text-primary flex min-h-11 items-center gap-2 text-sm"
       >
         <LuHeadset className="size-4" />
         Inbox echipă
@@ -28,7 +28,7 @@ export const UserFooter: FC<{
     {isAdmin && (
       <Link
         to={AdminRoutes.Overview}
-        className="text-muted hover:text-primary flex items-center gap-2 text-sm"
+        className="text-muted hover:text-primary flex min-h-11 items-center gap-2 text-sm"
       >
         <LuShield className="size-4" />
         Admin
@@ -42,14 +42,14 @@ export const UserFooter: FC<{
       </div>
       <Link
         to={AccountRoutes.Settings}
-        className="text-muted hover:text-primary"
+        className="text-muted hover:text-primary flex size-11 shrink-0 items-center justify-center rounded-lg"
         aria-label="Setări cont"
       >
         <LuSettings className="size-4" />
       </Link>
       <button
         onClick={onLogout}
-        className="text-muted hover:text-primary"
+        className="text-muted hover:text-primary flex size-11 shrink-0 items-center justify-center rounded-lg"
         title="Deconectare"
       >
         <LuLogOut className="size-4" />

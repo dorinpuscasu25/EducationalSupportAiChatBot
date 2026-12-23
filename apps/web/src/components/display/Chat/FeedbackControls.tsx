@@ -60,21 +60,21 @@ export const FeedbackControls: FC<{
         <button
           disabled={busy}
           onClick={() => void send("helpful")}
-          className="hover:text-primary"
+          className="hover:text-primary min-h-11 rounded-lg px-2"
         >
           Util
         </button>
         <button
           disabled={busy}
           onClick={() => openDetails("not_helpful", "Răspuns incomplet")}
-          className="hover:text-primary"
+          className="hover:text-primary min-h-11 rounded-lg px-2"
         >
           Nu a fost util
         </button>
         <button
           disabled={busy}
           onClick={() => openDetails("incorrect_source", "Informație greșită")}
-          className="hover:text-primary"
+          className="hover:text-primary min-h-11 rounded-lg px-2"
         >
           Informație greșită
         </button>
@@ -108,7 +108,7 @@ export const FeedbackControls: FC<{
               />
             )}
           />
-          <div className="flex gap-4">
+          <div className="flex flex-wrap gap-4">
             <button type="submit" disabled={busy}>
               Trimite feedback
             </button>

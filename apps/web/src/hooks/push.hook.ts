@@ -6,6 +6,7 @@ import {
   disablePush,
   enablePush,
   pushState,
+  testLocalNotification,
   type PushState,
 } from "@utils/push";
 
@@ -19,23 +20,42 @@ export function usePushNotifications() {
   const [state, setState] = useState<PushState>();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
 
   useEffect(() => {
-    if (!config.data) return;
+    if (!config.data || busy) return;
     let current = true;
-    pushState(config.data.enabled)
-      .then((next) => current && setState(next))
-      .catch(() => current && setState("unsupported"));
+    const check = () => {
+      if (document.visibilityState === "hidden") return;
+      void pushState(config.data.enabled)
+        .then((next) => current && setState(next))
+        .catch(() => current && setState("sync-error"));
+    };
+    check();
+    window.addEventListener("focus", check);
+    document.addEventListener("visibilitychange", check);
     return () => {
       current = false;
+      window.removeEventListener("focus", check);
+      document.removeEventListener("visibilitychange", check);
     };
-  }, [config.data]);
+  }, [config.data, busy]);
 
-  const run = async (action: () => Promise<PushState>) => {
+  const run = async (
+    action: () => Promise<PushState>,
+    successNotice?: string | ((next: PushState) => string | null),
+  ) => {
     setBusy(true);
     setError(null);
+    setNotice(null);
     try {
-      setState(await action());
+      const next = await action();
+      setState(next);
+      setNotice(
+        typeof successNotice === "function"
+          ? successNotice(next)
+          : (successNotice ?? null),
+      );
     } catch {
       setError("Nu am putut schimba notificările. Încearcă din nou.");
     } finally {
@@ -47,6 +67,20 @@ export function usePushNotifications() {
     state,
     busy,
     error,
+    notice,
+    repair: () =>
+      run(
+        () => enablePush(config.data?.public_key ?? "", true),
+        (next) =>
+          next === "on"
+            ? "Telefonul a fost reînregistrat pentru notificări."
+            : null,
+      ),
+    testLocal: () =>
+      run(async () => {
+        await testLocalNotification();
+        return state ?? "sync-error";
+      }, "Testul local a fost lansat. Dacă nu apare, verifică notificările aplicației și modul Concentrare din setările telefonului."),
     enable: () => run(() => enablePush(config.data?.public_key ?? "")),
     disable: () =>
       run(async () => {

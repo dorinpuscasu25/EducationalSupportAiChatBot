@@ -13,6 +13,7 @@ import (
 	"github.com/dorinpuscasu25/EducationalSupportAiChatBot/apps/api/internal/domain/model"
 	"github.com/dorinpuscasu25/EducationalSupportAiChatBot/apps/api/internal/knowledge"
 	"github.com/dorinpuscasu25/EducationalSupportAiChatBot/apps/api/internal/repository"
+	"github.com/dorinpuscasu25/EducationalSupportAiChatBot/apps/api/internal/speech"
 	"github.com/dorinpuscasu25/EducationalSupportAiChatBot/apps/api/pkg/logger"
 	"go.uber.org/zap"
 	"gorm.io/datatypes"
@@ -54,6 +55,8 @@ type ChatService struct {
 	llm        *LLMService
 	billing    *BillingService
 	support    *SupportService
+	speech     *speech.Transcriber
+	review     func() bool // answers wait for the team (admin setting)
 	historyMax int
 }
 
@@ -61,10 +64,16 @@ type ChatService struct {
 // answering instead of the assistant.
 func (s *ChatService) ConfigureSupport(support *SupportService) { s.support = support }
 
+// ConfigureSpeech enables voice messages.
+func (s *ChatService) ConfigureSpeech(t *speech.Transcriber) { s.speech = t }
+
+// ConfigureReview sets the switch that holds answers until the team approves.
+func (s *ChatService) ConfigureReview(enabled func() bool) { s.review = enabled }
+
 func NewChatService(chatRepo repository.ChatRepository, searcher *knowledge.Searcher, llm *LLMService, billing *BillingService) *ChatService {
 	historyMax, _ := strconv.Atoi(os.Getenv("CHAT_HISTORY_MESSAGES"))
 	if historyMax <= 0 {
-		historyMax = 10
+		historyMax = 20
 	}
 	return &ChatService{chatRepo: chatRepo, searcher: searcher, llm: llm, billing: billing, historyMax: historyMax}
 }
@@ -83,9 +92,15 @@ func (s *ChatService) GetChat(chatID, userID string) (*model.Chat, error) {
 	if chat.UserID != userID {
 		return nil, ErrForbidden
 	}
-	for i := range chat.Messages {
-		chat.Messages[i].Sources = nil
+	visible := chat.Messages[:0]
+	for _, m := range chat.Messages {
+		if m.Role == model.MessageRoleDraft {
+			continue // not approved by the team yet
+		}
+		m.Sources = nil
+		visible = append(visible, m)
 	}
+	chat.Messages = visible
 	return chat, nil
 }
 
@@ -141,6 +156,11 @@ func (s *ChatService) StartChatStream(ctx context.Context, userID, content strin
 		discardAttachments(files)
 		return nil, nil, err
 	}
+	content, err := s.transcribeVoice(ctx, content, files)
+	if err != nil {
+		discardAttachments(files)
+		return nil, nil, err
+	}
 	chat, err := s.chatRepo.CreateChat(model.Chat{UserID: userID, Title: fallbackTitle(content), Status: model.ChatStatusAI})
 	if err != nil {
 		discardAttachments(files)
@@ -163,8 +183,12 @@ func (s *ChatService) StreamMessage(ctx context.Context, chatID, userID, content
 		return nil, nil, ErrForbidden
 	}
 	// A team member is in the conversation: the message goes to them, and
-	// the assistant stays silent (and costs nothing).
+	// the assistant stays silent (only a voice message is written down).
 	if chat.Status == model.ChatStatusHuman {
+		if content, err = s.transcribeVoice(ctx, content, files); err != nil {
+			discardAttachments(files)
+			return nil, nil, err
+		}
 		msg, err := s.saveStudentMessage(chat.ID, content, files)
 		if err != nil {
 			return nil, nil, err
@@ -176,6 +200,10 @@ func (s *ChatService) StreamMessage(ctx context.Context, chatID, userID, content
 		return msg, nil, nil
 	}
 	if err := s.billing.CheckQuota(userID); err != nil {
+		discardAttachments(files)
+		return nil, nil, err
+	}
+	if content, err = s.transcribeVoice(ctx, content, files); err != nil {
 		discardAttachments(files)
 		return nil, nil, err
 	}
@@ -231,13 +259,19 @@ func (s *ChatService) answer(ctx context.Context, chat *model.Chat, userID, cont
 		}
 	}
 
-	history := s.buildHistory(previous, content+attachmentsForPrompt(userMsg.Attachments, maxAttachmentText), images)
+	history := s.buildHistory(previous, content+attachmentsForPrompt(content, userMsg.Attachments, maxAttachmentText), images)
 	results, err := s.searcher.Search(ctx, retrievalQuery(previous, content, userMsg.Attachments))
 	if err != nil {
 		logger.Error("Knowledge search failed", zap.Error(err))
 		results = nil
 	}
 	sources := toSources(results)
+	// Under review the student sees nothing until the team approves, so the
+	// answer must also survive them closing the page.
+	review := s.support != nil && s.review != nil && s.review()
+	if review {
+		ctx = context.WithoutCancel(ctx)
+	}
 
 	var answer strings.Builder
 	// The assistant opens an answer with escalationMarker when the team
@@ -248,6 +282,9 @@ func (s *ChatService) answer(ctx context.Context, chat *model.Chat, userID, cont
 			return nil
 		}
 		answer.WriteString(text)
+		if review {
+			return nil
+		}
 		return cb.OnChunk(text)
 	}
 	onChunk := func(token string) error { return emit(marker.Push(token)) }
@@ -277,9 +314,13 @@ func (s *ChatService) answer(ctx context.Context, chat *model.Chat, userID, cont
 	}
 
 	sourcesJSON, _ := json.Marshal(sources)
+	role := model.MessageRoleAssistant
+	if review {
+		role = model.MessageRoleDraft
+	}
 	assistantMsg, saveErr := s.chatRepo.AddMessage(model.ChatMessage{
 		ChatID:  chat.ID,
-		Role:    model.MessageRoleAssistant,
+		Role:    role,
 		Content: final,
 		Sources: datatypes.JSON(sourcesJSON),
 	})
@@ -287,7 +328,7 @@ func (s *ChatService) answer(ctx context.Context, chat *model.Chat, userID, cont
 		return userMsg, sources, saveErr
 	}
 	_ = s.chatRepo.PatchChat(chat.ID, map[string]interface{}{})
-	if cb.OnEvent != nil {
+	if cb.OnEvent != nil && !review {
 		_ = cb.OnEvent(ChatStreamEvent{Type: "assistant_saved", Data: map[string]any{"message_id": assistantMsg.ID, "content": final}})
 	}
 	if escalate && s.support != nil && chat.Status == model.ChatStatusAI {
@@ -295,7 +336,16 @@ func (s *ChatService) answer(ctx context.Context, chat *model.Chat, userID, cont
 		if err != nil && !errors.Is(err, ErrChatNotEscalatable) {
 			logger.Warn("Escalation failed", zap.Error(err))
 		} else if note != nil && cb.OnEvent != nil {
-			_ = cb.OnEvent(ChatStreamEvent{Type: "chat_status", Data: map[string]any{"status": chat.Status, "message": note}})
+			_ = cb.OnEvent(ChatStreamEvent{Type: "chat_status", Data: map[string]any{"status": chat.Status, "escalation_reason": chat.EscalationReason, "message": note}})
+		}
+	}
+
+	if review {
+		note, err := s.support.RequestReview(chat)
+		if err != nil {
+			logger.Warn("Review request failed", zap.Error(err))
+		} else if cb.OnEvent != nil {
+			_ = cb.OnEvent(ChatStreamEvent{Type: "chat_status", Data: map[string]any{"status": chat.Status, "escalation_reason": chat.EscalationReason, "message": note}})
 		}
 	}
 
@@ -320,12 +370,12 @@ func (s *ChatService) buildHistory(previous []model.ChatMessage, content string,
 	}
 	history := make([]LLMMessage, 0, len(previous)-start+1)
 	for _, m := range previous[start:] {
-		text := m.Content + attachmentsForPrompt(m.Attachments, maxHistoryAttachment)
+		text := m.Content + attachmentsForPrompt(m.Content, m.Attachments, maxHistoryAttachment)
 		if strings.TrimSpace(text) == "" {
 			continue
 		}
 		switch m.Role {
-		case model.MessageRoleSystem:
+		case model.MessageRoleSystem, model.MessageRoleDraft:
 			continue
 		case model.MessageRoleAgent:
 			// The model only knows user/assistant turns; keep who said it.
@@ -337,25 +387,55 @@ func (s *ChatService) buildHistory(previous []model.ChatMessage, content string,
 	return append(history, LLMMessage{Role: "user", Content: content, Images: images})
 }
 
-// retrievalQuery adds the previous question to short follow-ups ("și pentru
-// modulul 2?") so retrieval still knows the topic.
+// Bounds of what earlier questions add to a search.
+const (
+	maxRetrievalTurns     = 3
+	maxRetrievalTurnRunes = 300
+)
+
+// retrievalQuery adds the student's earlier messages when the new one does not
+// stand on its own: a short follow-up ("și pentru modulul 2?") or the reply to
+// a question the assistant (or the team) asked.
 func retrievalQuery(previous []model.ChatMessage, content string, files []model.ChatAttachment) string {
+	standalone := len([]rune(content)) >= 60 && !answersQuestion(previous)
 	// A question about an attached screenshot or document is mostly in the
 	// file: search with the start of its text too.
+	question := content
 	for _, f := range files {
-		if text := strings.TrimSpace(f.ExtractedText); text != "" {
+		if text := strings.TrimSpace(f.ExtractedText); text != "" && !spokenIn(question, f) {
 			content += "\n" + truncateRunes(text, 500)
+			standalone = standalone || !answersQuestion(previous)
 		}
 	}
-	if len([]rune(content)) >= 60 {
+	if standalone {
 		return content
 	}
-	for i := len(previous) - 1; i >= 0; i-- {
-		if previous[i].Role == model.MessageRoleUser {
-			return previous[i].Content + "\n" + content
+	query := content
+	for i, turns := len(previous)-1, 0; i >= 0 && turns < maxRetrievalTurns; i-- {
+		if previous[i].Role != model.MessageRoleUser {
+			continue
+		}
+		query = truncateRunes(previous[i].Content, maxRetrievalTurnRunes) + "\n" + query
+		turns++
+		// Go further back only while the student was still answering questions.
+		if !answersQuestion(previous[:i]) {
+			break
 		}
 	}
-	return content
+	return query
+}
+
+// answersQuestion reports whether the last reply to the student asked something.
+func answersQuestion(previous []model.ChatMessage) bool {
+	for i := len(previous) - 1; i >= 0; i-- {
+		switch previous[i].Role {
+		case model.MessageRoleAssistant, model.MessageRoleAgent:
+			return strings.Contains(previous[i].Content, "?")
+		case model.MessageRoleUser:
+			return false
+		}
+	}
+	return false
 }
 
 func toSources(results []knowledge.Result) []Source {
@@ -377,11 +457,11 @@ func toSources(results []knowledge.Result) []Source {
 	return sources
 }
 
-// buildContext is appended to the system prompt: the passages the answer must
-// rely on, numbered so the model can cite them as [1], [2]…
+// buildContext is appended to the system prompt: the course passages the answer
+// starts from.
 func buildContext(sources []Source) string {
 	if len(sources) == 0 {
-		return "## Informații de referință\n\nNu există informații despre această întrebare."
+		return "## Informații de referință\n\nNu s-a găsit un pasaj din curs pentru acest mesaj. Pentru o întrebare de business ajută cu principiile de mai sus; nu inventa fapte despre academie."
 	}
 	var b strings.Builder
 	b.WriteString("## Informații de referință\n\nInformații interne ale academiei. Folosește-le pentru răspuns, fără să le menționezi ca surse.\n")

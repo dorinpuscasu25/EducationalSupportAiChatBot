@@ -20,6 +20,9 @@ const (
 	MessageRoleAssistant = "assistant"
 	MessageRoleAgent     = "agent"  // a team member writing in the chat
 	MessageRoleSystem    = "system" // "X joined", "the team was notified"…
+	// MessageRoleDraft is an answer waiting for the team's approval. Students
+	// never receive it; once approved it becomes an assistant message.
+	MessageRoleDraft = "draft"
 )
 
 type Chat struct {
@@ -32,7 +35,8 @@ type Chat struct {
 	AgentID     *string    `gorm:"type:uuid" json:"-"`
 	AgentName   string     `gorm:"size:255" json:"agent_name,omitempty"`
 	EscalatedAt *time.Time `json:"escalated_at,omitempty"`
-	// EscalationReason: "student" (asked for the team) or "assistant" (could not answer).
+	// EscalationReason: "student" (asked for the team), "assistant"
+	// (could not answer) or "review" (answers wait for approval).
 	EscalationReason string         `gorm:"size:20" json:"escalation_reason,omitempty"`
 	Messages         []ChatMessage  `gorm:"foreignKey:ChatID" json:"messages,omitempty"`
 	CreatedAt        time.Time      `json:"created_at"`

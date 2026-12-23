@@ -30,7 +30,7 @@ export const ActivityChart: FC<{ days: DailyCount[] }> = ({ days }) => {
         {days.map((d) => (
           <div
             key={d.day}
-            className="group relative flex h-full flex-1 items-end"
+            className="group relative flex h-full min-w-0 flex-1 items-end"
           >
             <div
               className="bg-subtle/60 group-hover:bg-primary w-full rounded-t-sm transition-colors"

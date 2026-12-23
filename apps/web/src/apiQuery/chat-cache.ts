@@ -158,6 +158,8 @@ export function reconcileUserMessage(
     const reconciled: Message = {
       ...serverMessage,
       ...local,
+      // A voice message has no local text: the server wrote it down.
+      content: local.content || serverMessage.content,
       server_id: serverMessage.id,
       files: serverMessage.attachments?.length ? undefined : local.files,
       attachments: serverMessage.attachments,
@@ -267,7 +269,13 @@ export function applyChatStatus(
   data: ChatStatusData,
 ) {
   queryClient.setQueryData<Chat>(keys.chat.meta(chatKey), (current) =>
-    current ? { ...current, status: data.status } : current,
+    current
+      ? {
+          ...current,
+          status: data.status,
+          escalation_reason: data.escalation_reason,
+        }
+      : current,
   );
   const note = data.message;
   if (note) {

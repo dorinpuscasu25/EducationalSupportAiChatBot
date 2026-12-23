@@ -11,8 +11,8 @@ export const PendingPage: FC<Props> = ({ status, onSignOut }) => {
   const suspended = status === "suspended";
 
   return (
-    <div className="bg-background/40 flex h-dvh flex-col items-center justify-center px-6 text-center">
-      <div className="bg-pop/40 border-border max-w-md rounded-2xl border p-8">
+    <div className="bg-background/40 flex min-h-full flex-col items-center justify-center px-6 text-center">
+      <div className="bg-pop/40 border-border max-w-md rounded-2xl border p-5 sm:p-8">
         <h1 className="text-primary text-xl font-semibold">
           {suspended ? "Cont suspendat" : "Cont în așteptarea aprobării"}
         </h1>

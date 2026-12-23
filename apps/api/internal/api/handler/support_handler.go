@@ -74,6 +74,35 @@ func (h *SupportHandler) Send(c *gin.Context) {
 	c.JSON(http.StatusOK, msg)
 }
 
+// Approve sends a draft answer, as edited, to the student.
+func (h *SupportHandler) Approve(c *gin.Context) {
+	var body struct {
+		Content string `json:"content"`
+	}
+	if err := c.ShouldBindJSON(&body); err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "content is required"})
+		return
+	}
+	h.act(c, func(agent *model.User) error {
+		return h.support.Approve(c.Param("chatId"), c.Param("messageId"), agent, body.Content)
+	})
+}
+
+// Dictate turns a recording into a message the team member can edit and send.
+func (h *SupportHandler) Dictate(c *gin.Context) {
+	files := extractFiles(c)
+	if len(files) != 1 {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "file is required"})
+		return
+	}
+	out, err := h.support.Dictate(c.Request.Context(), c.Param("chatId"), files[0])
+	if err != nil {
+		c.JSON(statusFromErr(err), gin.H{"error": publicError(c, err)})
+		return
+	}
+	c.JSON(http.StatusOK, out)
+}
+
 func (h *SupportHandler) DownloadAttachment(c *gin.Context) {
 	att, err := h.support.Attachment(c.Param("chatId"), c.Param("attachmentId"))
 	if err != nil {

@@ -118,18 +118,31 @@ describe("ADMIN Roles from the list", () => {
     );
   });
 
-  test("the Administratori filter lists only admins", async () => {
-    const ADMIN = { ...listed("u-ana", "ana@e2e.test", "Pop"), role: "admin" };
-    mockApi({ ...admin(), "GET /admin/users": [ION, ADMIN] });
-    await renderApp({ at: "/admin/users" });
-    await screen.findByText(ION.email);
+  test.each(["buttons", "phone select"])(
+    "the Administratori filter lists only admins using %s",
+    async (control) => {
+      const ADMIN = {
+        ...listed("u-ana", "ana@e2e.test", "Pop"),
+        role: "admin",
+      };
+      mockApi({ ...admin(), "GET /admin/users": [ION, ADMIN] });
+      await renderApp({ at: "/admin/users" });
+      await screen.findByText(ION.email);
 
-    await userEvent.click(
-      screen.getByRole("button", { name: "Administratori" }),
-    );
-    expect(screen.queryByText(ION.email)).not.toBeInTheDocument();
-    expect(screen.getByText(ADMIN.email)).toBeInTheDocument();
-  });
+      if (control === "phone select") {
+        await userEvent.selectOptions(
+          screen.getByRole("combobox", { name: "Filtrează utilizatorii" }),
+          "admins",
+        );
+      } else {
+        await userEvent.click(
+          screen.getByRole("button", { name: "Administratori" }),
+        );
+      }
+      expect(screen.queryByText(ION.email)).not.toBeInTheDocument();
+      expect(screen.getByText(ADMIN.email)).toBeInTheDocument();
+    },
+  );
 });
 
 describe("ADMIN-04 Create a user", () => {

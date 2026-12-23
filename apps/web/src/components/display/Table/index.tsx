@@ -5,9 +5,16 @@ const Root: FC<{ children: ReactNode; className?: string }> = ({
   children,
   className,
 }) => (
-  <table className={twMerge("w-full text-left text-sm", className)}>
-    {children}
-  </table>
+  <div className="min-w-0 overflow-x-auto">
+    <table
+      className={twMerge(
+        "responsive-table w-full text-left text-sm",
+        className,
+      )}
+    >
+      {children}
+    </table>
+  </div>
 );
 
 /** Header row; `cellClassName` sets the padding shared with the body cells. */
@@ -18,7 +25,11 @@ const Head: FC<{ columns: ReactNode[]; cellClassName?: string }> = ({
   <thead className="text-muted border-border border-b text-xs uppercase">
     <tr>
       {columns.map((column, index) => (
-        <th key={index} className={twMerge("font-medium", cellClassName)}>
+        <th
+          key={index}
+          scope="col"
+          className={twMerge("font-medium", cellClassName)}
+        >
           {column}
         </th>
       ))}

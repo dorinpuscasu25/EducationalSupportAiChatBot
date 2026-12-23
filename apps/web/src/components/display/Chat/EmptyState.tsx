@@ -1,18 +1,18 @@
 import type { FC } from "react";
-import { LuBookOpen, LuCalendarDays, LuClipboardCheck } from "react-icons/lu";
+import { LuCalculator, LuTags, LuUsers } from "react-icons/lu";
 
 const SUGGESTIONS = [
   {
-    icon: LuCalendarDays,
-    label: "Când încep cursurile și care este orarul?",
+    icon: LuTags,
+    label: "Mi-e teamă să măresc prețurile. De unde încep?",
   },
   {
-    icon: LuClipboardCheck,
-    label: "Cum se desfășoară evaluarea și ce teme trebuie să predau?",
+    icon: LuUsers,
+    label: "O angajată îmi cere salariu mai mare. Ce îi spun?",
   },
   {
-    icon: LuBookOpen,
-    label: "Explică-mi pe scurt conceptele principale din primul modul.",
+    icon: LuCalculator,
+    label: "Ajută-mă să calculez pragul de rentabilitate al salonului.",
   },
 ];
 
@@ -28,8 +28,8 @@ export const EmptyState: FC<{ onAsk?: (question: string) => void }> = ({
       Cu ce te pot ajuta?
     </h1>
     <p className="text-muted mx-auto mt-3 max-w-xl text-sm leading-6">
-      Pune o întrebare despre cursuri, materialele de studiu sau organizarea
-      academiei, sau atașează o captură de ecran ori un document.
+      Povestește-mi situația din salonul tău, în scris sau printr-un mesaj
+      vocal. Poți atașa și o poză, un tabel sau un document.
     </p>
     {onAsk && (
       <div className="mx-auto mt-8 grid max-w-3xl gap-2 sm:grid-cols-3">

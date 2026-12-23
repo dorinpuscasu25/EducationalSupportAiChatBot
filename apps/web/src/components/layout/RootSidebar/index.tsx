@@ -1,4 +1,5 @@
-import { type FC, useState } from "react";
+import { type FC, use, useState } from "react";
+import { SidebarContext } from "@components/layout/Sidebar";
 import {
   LuPlus,
   LuMessageSquare,
@@ -27,6 +28,7 @@ export const RootSidebar: FC<Props> = ({
   onOpenSession,
   onDeleteSession,
 }) => {
+  const { isMobile, setOpen } = use(SidebarContext);
   const [expanded, setExpanded] = useState(() =>
     sessions.slice(PREVIEW).some((s) => s.id === currentChatId),
   );
@@ -36,7 +38,10 @@ export const RootSidebar: FC<Props> = ({
     <>
       <div className="mt-6">
         <button
-          onClick={onNewConversation}
+          onClick={() => {
+            onNewConversation();
+            if (isMobile) setOpen(false);
+          }}
           className="bg-action text-primary flex w-full items-center justify-center gap-2 rounded-md px-3 py-2.5 text-sm font-medium transition-opacity hover:opacity-90"
         >
           <LuPlus className="size-4" />
@@ -63,7 +68,10 @@ export const RootSidebar: FC<Props> = ({
               )}
             >
               <button
-                onClick={() => onOpenSession(session.id)}
+                onClick={() => {
+                  onOpenSession(session.id);
+                  if (isMobile) setOpen(false);
+                }}
                 aria-current={session.id === currentChatId ? "page" : undefined}
                 className={twJoin(
                   "flex min-w-0 flex-1 items-center gap-2 px-2 py-1.5 text-left text-sm",
@@ -82,7 +90,7 @@ export const RootSidebar: FC<Props> = ({
                       onDeleteSession(session.id);
                     }
                   }}
-                  className="text-muted hover:text-primary mr-1 hidden rounded p-1 group-hover:block focus-visible:block"
+                  className="text-muted hover:text-primary mr-1 flex size-11 shrink-0 items-center justify-center rounded-lg xl:hidden xl:group-hover:flex xl:focus-visible:flex"
                 >
                   <LuTrash2 className="size-3.5" />
                 </button>

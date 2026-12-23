@@ -49,6 +49,8 @@ type LLMService struct {
 	httpClient   *http.Client
 	systemPrompt string
 	maxTokens    int
+	temperature  float64
+	reasoning    string             // CHAT_REASONING_EFFORT, sent only when set
 	vision       bool               // the model accepts images (CHAT_VISION, default on)
 	tokenSource  oauth2.TokenSource // non-nil only for Vertex AI
 }
@@ -63,10 +65,16 @@ func NewLLMService() (*LLMService, error) {
 	if maxTokens <= 0 {
 		maxTokens = 1500
 	}
+	temperature, err := strconv.ParseFloat(os.Getenv("CHAT_TEMPERATURE"), 64)
+	if err != nil || temperature < 0 || temperature > 2 {
+		temperature = 0.4
+	}
 	svc := &LLMService{
-		httpClient: &http.Client{Timeout: 120 * time.Second},
-		maxTokens:  maxTokens,
-		vision:     os.Getenv("CHAT_VISION") != "false",
+		httpClient:  &http.Client{Timeout: 120 * time.Second},
+		maxTokens:   maxTokens,
+		temperature: temperature,
+		reasoning:   os.Getenv("CHAT_REASONING_EFFORT"),
+		vision:      os.Getenv("CHAT_VISION") != "false",
 	}
 
 	switch provider {
@@ -155,12 +163,7 @@ func (s *LLMService) Chat(history []LLMMessage, ragContext string) (string, erro
 // ChatWithUsage is like Chat but also returns the provider's token accounting.
 func (s *LLMService) ChatWithUsage(history []LLMMessage, ragContext string) (string, LLMUsage, error) {
 	msgs := s.buildMessages(history, ragContext)
-	body, _ := json.Marshal(map[string]interface{}{
-		"model":       s.model,
-		"messages":    msgs,
-		"temperature": 0.3,
-		"max_tokens":  s.maxTokens,
-	})
+	body, _ := json.Marshal(s.completionParams(msgs, s.maxTokens, s.temperature))
 
 	raw, err := s.post("/chat/completions", body)
 	if err != nil {
@@ -181,20 +184,38 @@ func (s *LLMService) ChatWithUsage(history []LLMMessage, ragContext string) (str
 	return resp.Choices[0].Message.Content, resp.Usage, nil
 }
 
+// Complete answers one instruction outside the students' chat, without the
+// assistant's own prompt.
+func (s *LLMService) Complete(ctx context.Context, system, user string) (string, error) {
+	params := s.completionParams([]map[string]string{{"role": "system", "content": system}, {"role": "user", "content": user}}, s.maxTokens, s.temperature)
+	body, _ := json.Marshal(params)
+	raw, err := s.postContext(ctx, "/chat/completions", body)
+	if err != nil {
+		return "", err
+	}
+	var resp struct {
+		Choices []struct {
+			Message struct {
+				Content string `json:"content"`
+			} `json:"message"`
+		} `json:"choices"`
+	}
+	if err := json.Unmarshal(raw, &resp); err != nil || len(resp.Choices) == 0 {
+		return "", fmt.Errorf("llm bad response: %s", raw)
+	}
+	return resp.Choices[0].Message.Content, nil
+}
+
 // StreamChat streams the LLM response, calling onChunk for each token. It
 // returns the provider's token accounting captured from the final usage chunk
 // (requested via stream_options.include_usage). When the provider does not emit
 // usage, the returned LLMUsage is zero and the caller should estimate.
 func (s *LLMService) StreamChat(ctx context.Context, history []LLMMessage, ragContext string, onChunk func(string) error) (LLMUsage, error) {
 	msgs := s.buildMessages(history, ragContext)
-	body, _ := json.Marshal(map[string]interface{}{
-		"model":          s.model,
-		"messages":       msgs,
-		"temperature":    0.3,
-		"max_tokens":     s.maxTokens,
-		"stream":         true,
-		"stream_options": map[string]interface{}{"include_usage": true},
-	})
+	params := s.completionParams(msgs, s.maxTokens, s.temperature)
+	params["stream"] = true
+	params["stream_options"] = map[string]any{"include_usage": true}
+	body, _ := json.Marshal(params)
 
 	var usage LLMUsage
 
@@ -272,12 +293,7 @@ func (s *LLMService) GenerateTitle(userMessage string) (string, error) {
 		},
 		{"role": "user", "content": userMessage},
 	}
-	body, _ := json.Marshal(map[string]interface{}{
-		"model":       s.model,
-		"messages":    msgs,
-		"temperature": 0.5,
-		"max_tokens":  25,
-	})
+	body, _ := json.Marshal(s.completionParams(msgs, 25, 0.5))
 
 	if s.Demo() {
 		return fallbackTitle(userMessage), nil
@@ -317,6 +333,35 @@ func fallbackTitle(message string) string {
 }
 
 // ─── internal helpers ────────────────────────────────────────────────────────
+
+// reasoningTokenRoom is added to the answer limit of models that count their
+// hidden reasoning against it; without it a long thought leaves no answer.
+const reasoningTokenRoom = 4000
+
+// reasoningModel reports OpenAI models that refuse max_tokens and a custom
+// temperature (o-series, GPT-5 and later).
+func reasoningModel(name string) bool {
+	name = strings.ToLower(name[strings.LastIndex(name, "/")+1:])
+	if len(name) > 1 && name[0] == 'o' && name[1] >= '1' && name[1] <= '9' {
+		return true
+	}
+	version, ok := strings.CutPrefix(name, "gpt-")
+	return ok && version != "" && version[0] >= '5' && version[0] <= '9'
+}
+
+func (s *LLMService) completionParams(messages any, maxTokens int, temperature float64) map[string]any {
+	params := map[string]any{"model": s.model, "messages": messages}
+	if reasoningModel(s.model) {
+		params["max_completion_tokens"] = maxTokens + reasoningTokenRoom
+	} else {
+		params["max_tokens"] = maxTokens
+		params["temperature"] = temperature
+	}
+	if s.reasoning != "" {
+		params["reasoning_effort"] = s.reasoning
+	}
+	return params
+}
 
 func (s *LLMService) buildMessages(history []LLMMessage, ragContext string) []map[string]any {
 	systemContent := s.systemPrompt
@@ -358,7 +403,11 @@ func (s *LLMService) setAuth(req *http.Request) error {
 }
 
 func (s *LLMService) post(path string, body []byte) ([]byte, error) {
-	req, err := http.NewRequest(http.MethodPost, s.apiBaseURL+path, bytes.NewReader(body))
+	return s.postContext(context.Background(), path, body)
+}
+
+func (s *LLMService) postContext(ctx context.Context, path string, body []byte) ([]byte, error) {
+	req, err := http.NewRequestWithContext(ctx, http.MethodPost, s.apiBaseURL+path, bytes.NewReader(body))
 	if err != nil {
 		return nil, err
 	}

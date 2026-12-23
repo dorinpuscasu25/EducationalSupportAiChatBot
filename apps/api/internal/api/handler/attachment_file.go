@@ -35,8 +35,8 @@ func privateFilePath(stored string) (string, error) {
 	return path, nil
 }
 
-// ServeAttachment sends a chat attachment. Images are served inline with their
-// real type so the chat can preview them; everything else downloads.
+// ServeAttachment sends a chat attachment. Images and recordings are served
+// inline with their real type so the chat can show and play them; everything else downloads.
 func ServeAttachment(c *gin.Context, att *model.ChatAttachment) {
 	path, err := privateFilePath(att.StoragePath)
 	if err != nil {
@@ -55,7 +55,7 @@ func ServeAttachment(c *gin.Context, att *model.ChatAttachment) {
 		return
 	}
 	disposition, contentType := "attachment", "application/octet-stream"
-	if strings.HasPrefix(att.MimeType, "image/") {
+	if strings.HasPrefix(att.MimeType, "image/") || strings.HasPrefix(att.MimeType, "audio/") {
 		disposition, contentType = "inline", att.MimeType
 	}
 	c.Header("Content-Type", contentType)

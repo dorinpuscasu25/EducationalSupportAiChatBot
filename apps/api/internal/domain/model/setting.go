@@ -8,6 +8,8 @@ const (
 	// away instead of waiting for an admin. Intended for a closed beta; leaving
 	// it on in production hands the corpus to anyone who can register.
 	SettingAutoActivateUsers = "auto_activate_users"
+	// SettingReviewAnswers holds every AI answer until the team approves it.
+	SettingReviewAnswers = "review_answers"
 )
 
 // Setting is one admin-controlled switch, stored so it survives a restart and

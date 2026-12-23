@@ -123,4 +123,64 @@ describe("team inbox", () => {
       screen.getByRole("textbox", { name: "Mesaj către cursant" }),
     ).toHaveValue("");
   });
+
+  test("a draft answer is corrected, approved and sent, then saved for later", async () => {
+    let approved = false;
+    mockApi({
+      ...shellApi(testUser({ role: "support" })),
+      "GET /support/chats": [{ ...item, escalation_reason: "review" }],
+      "GET /support/summary": { waiting: 1, mine: 0 },
+      "GET /support/chats/chat-1": () => ({
+        ...conversation(approved ? "ai" : "waiting", false, [
+          {
+            id: "d",
+            chat_id: "chat-1",
+            role: approved ? "assistant" : "draft",
+            content: approved ? "Răspuns corectat" : "Răspuns AI",
+            created_at: NOW,
+          },
+        ]),
+        escalation_reason: "review",
+      }),
+      "POST /support/chats/chat-1/drafts/d/approve": () => {
+        approved = true;
+        return conversation("ai", false, [
+          {
+            id: "d",
+            chat_id: "chat-1",
+            role: "assistant",
+            content: "Răspuns corectat",
+            created_at: NOW,
+          },
+        ]);
+      },
+      "POST /support/knowledge": { id: "k" },
+    });
+    await renderApp({ at: "/support?chatId=chat-1" });
+    const box = await screen.findByRole("textbox", {
+      name: "Răspunsul de verificat",
+    });
+    expect(box).toHaveValue("Răspuns AI");
+    // Closing the request would lose the answer.
+    expect(
+      screen.queryByRole("button", { name: /Închide cererea/ }),
+    ).not.toBeInTheDocument();
+    await userEvent.clear(box);
+    await userEvent.type(box, "Răspuns corectat");
+    await userEvent.click(
+      screen.getByRole("button", { name: /Aprobă și trimite/ }),
+    );
+    await userEvent.click(
+      await screen.findByRole("button", {
+        name: /Salvează ca răspuns aprobat/,
+      }),
+    );
+    await userEvent.click(screen.getByRole("button", { name: "Salvează" }));
+    expect(await screen.findByText(/Salvat/)).toBeInTheDocument();
+    const posts = apiCalls().filter((c) => c.method === "POST");
+    expect(posts.map((c) => c.body)).toEqual([
+      { content: "Răspuns corectat" },
+      { question: "Până când predau tema?", answer: "Răspuns corectat" },
+    ]);
+  });
 });

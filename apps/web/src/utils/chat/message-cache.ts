@@ -42,6 +42,8 @@ export function mergeHydratedMessages<T extends MergeableMessage>(
     const mergedMessage = {
       ...serverMessage,
       ...localMessage,
+      // A voice message has no local text: the server wrote it down.
+      content: localMessage.content || serverMessage.content,
       server_id: serverMessage.id,
       complete: serverMessage.complete ?? localMessage.complete,
       // Local files show until the server has the attachments.

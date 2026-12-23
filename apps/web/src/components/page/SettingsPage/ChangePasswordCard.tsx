@@ -44,7 +44,7 @@ export const ChangePasswordCard: FC<{
             <field.PasswordField label="Parola curentă" variant="compact" />
           )}
         />
-        <div className="grid grid-cols-2 items-start gap-3">
+        <div className="grid grid-cols-1 items-start gap-3 sm:grid-cols-2">
           <form.AppField
             name="newPassword"
             validators={{ onSubmit: ({ value }) => passwordError(value) }}
@@ -74,7 +74,7 @@ export const ChangePasswordCard: FC<{
             )}
           />
         </div>
-        <div className="flex items-center gap-3">
+        <div className="flex flex-wrap items-center gap-3">
           <form.AppForm>
             <form.SubmitButton loading={pending}>
               Schimbă parola

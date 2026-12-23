@@ -40,6 +40,13 @@ export const useSupportJoin = (chatId?: string) =>
 export const useSupportLeave = (chatId?: string) =>
   useSupportAction(chatId, (id, _: void) => SupportApi.leave(id));
 
+export const useSupportApprove = (chatId?: string) =>
+  useSupportAction(
+    chatId,
+    (id, { messageId, content }: { messageId: string; content: string }) =>
+      SupportApi.approve(id, messageId, content),
+  );
+
 export const useSupportSend = (chatId?: string) =>
   useSupportAction(chatId, (id, content: string) =>
     SupportApi.send(id, content),

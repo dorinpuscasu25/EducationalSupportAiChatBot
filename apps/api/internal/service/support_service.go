@@ -9,6 +9,7 @@ import (
 
 	"github.com/dorinpuscasu25/EducationalSupportAiChatBot/apps/api/internal/domain/model"
 	"github.com/dorinpuscasu25/EducationalSupportAiChatBot/apps/api/internal/repository"
+	"github.com/dorinpuscasu25/EducationalSupportAiChatBot/apps/api/internal/speech"
 	"github.com/dorinpuscasu25/EducationalSupportAiChatBot/apps/api/pkg/logger"
 	"go.uber.org/zap"
 	"gorm.io/gorm"
@@ -18,11 +19,14 @@ import (
 const (
 	EscalatedByStudent   = "student"
 	EscalatedByAssistant = "assistant"
+	// EscalatedForReview: nothing is wrong, an answer waits for approval.
+	EscalatedForReview = "review"
 )
 
 // Texts the student sees as system messages in the conversation.
 const (
 	msgTeamNotified = "Am anunțat echipa academiei. Un coleg va intra în conversație cât mai curând; vei primi o notificare când îți răspunde."
+	msgInReview     = "Am primit întrebarea. Echipa verifică răspunsul, iar tu îl primești aici cât mai curând."
 	msgAgentJoined  = "%s s-a conectat la conversație."
 	msgAgentLeft    = "%s s-a deconectat. Acum discuți din nou cu Asistentul AI."
 	msgRequestEnded = "Cererea către echipă a fost închisă. Acum discuți din nou cu Asistentul AI."
@@ -40,6 +44,8 @@ type SupportService struct {
 	chatRepo repository.ChatRepository
 	push     *PushService
 	email    *EmailService
+	llm      *LLMService
+	speech   *speech.Transcriber
 }
 
 func NewSupportService(db *gorm.DB, chatRepo repository.ChatRepository, push *PushService, email *EmailService) *SupportService {
@@ -51,7 +57,7 @@ func NewSupportService(db *gorm.DB, chatRepo repository.ChatRepository, push *Pu
 func (s *SupportService) Escalate(chat *model.Chat, reason string) (*model.ChatMessage, error) {
 	now := time.Now()
 	res := s.db.Model(&model.Chat{}).
-		Where("id = ? AND status = ?", chat.ID, model.ChatStatusAI).
+		Where("id = ? AND (status = ? OR (status = ? AND escalation_reason = ?))", chat.ID, model.ChatStatusAI, model.ChatStatusWaiting, EscalatedForReview).
 		Updates(map[string]any{"status": model.ChatStatusWaiting, "escalated_at": now, "escalation_reason": reason, "updated_at": now})
 	if res.Error != nil {
 		return nil, res.Error
@@ -328,6 +334,10 @@ func (s *SupportService) Send(chatID string, agent *model.User, content string) 
 	if err := s.Join(chatID, agent); err != nil {
 		return nil, err
 	}
+	// Their own words replace the answers that were waiting for approval.
+	if err := s.dropDrafts(chatID); err != nil {
+		return nil, err
+	}
 	agentID := agent.ID
 	msg, err := s.chatRepo.AddMessage(model.ChatMessage{
 		ChatID: chatID, Role: model.MessageRoleAgent, Content: content,
@@ -362,6 +372,9 @@ func (s *SupportService) Leave(chatID string, agent *model.User) error {
 	note := msgRequestEnded
 	if chat.Status == model.ChatStatusHuman {
 		note = fmt.Sprintf(msgAgentLeft, orDefault(chat.AgentName, agent.DisplayName()))
+	}
+	if err := s.dropDrafts(chatID); err != nil {
+		return err
 	}
 	if err := s.db.Model(&model.Chat{}).Where("id = ?", chatID).Updates(map[string]any{
 		"status": model.ChatStatusAI, "agent_id": nil, "agent_name": "", "updated_at": time.Now(),
